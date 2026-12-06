@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test;
 
 class CasasTest {
 
-    private final Tabuleiro tabuleiro = new Tabuleiro();
+    private final Tabuleiro tabuleiro =
+            new Tabuleiro(new Baralho(List.of(new CartaReceber("neutra", 1)), new SemEmbaralhar()));
 
     @Test
     void impostoDebitaValorFixo() {
@@ -24,28 +25,45 @@ class CasasTest {
 
     @Test
     void aoPararEhPolimorficoEDependeDoTipoDaCasa() {
-        // O mesmo codigo trata todas as casas; so imposto e propriedade livre produzem efeito.
+        // O mesmo codigo trata todas as casas; cada tipo reage a sua maneira.
         Jogador ana = new Jogador("Ana", "Chapeu", 1500);
-        int efeitos = 0;
+        int impostos = 0;
+        int ofertas = 0;
+        int prisoes = 0;
+        int cartas = 0;
         for (Casa casa : tabuleiro.casas()) {
             ContextoFalso contexto = new ContextoFalso(5);
             int saldoAntes = ana.saldo();
             casa.aoParar(ana, contexto);
-            if (ana.saldo() != saldoAntes || contexto.oferta != null) {
-                efeitos++;
+            if (contexto.impostoPago >= 0) {
+                impostos++;
             }
+            if (contexto.oferta != null) {
+                ofertas++;
+            }
+            if (contexto.motivoDaPrisao != null) {
+                prisoes++;
+            }
+            if (contexto.cartaSacada != null) {
+                cartas++;
+            }
+            assertEquals(contexto.impostoPago >= 0, ana.saldo() < saldoAntes && casa instanceof CasaImposto);
         }
-        assertEquals(2 + 19, efeitos); // 2 impostos + 19 ofertas de compra
+        assertEquals(2, impostos);
+        assertEquals(19, ofertas);
+        assertEquals(1, prisoes);
+        assertEquals(3, cartas);
     }
 
     @Test
-    void casasSemEfeitoPorEnquantoNaoAlteramNada() {
+    void casasSemEfeitoProprioNaoAlteramNada() {
         Jogador ana = new Jogador("Ana", "Chapeu", 1500);
-        for (int indice : List.of(0, 3, 7, 14, 21)) {
+        for (int indice : List.of(0, 7, 14)) {
             ContextoFalso contexto = new ContextoFalso(5);
             tabuleiro.casaEm(indice).aoParar(ana, contexto);
             assertEquals(1500, ana.saldo());
             assertNull(contexto.oferta);
+            assertNull(contexto.motivoDaPrisao);
             assertEquals(0, ana.posicao());
         }
     }

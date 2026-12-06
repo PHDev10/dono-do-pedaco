@@ -2,8 +2,11 @@ package br.edu.ifpb.donodopedaco.dominio;
 
 public class CasaSorteOuReves extends Casa {
 
-    public CasaSorteOuReves(int indice, String nome) {
+    private final Baralho baralho;
+
+    public CasaSorteOuReves(int indice, String nome, Baralho baralho) {
         super(indice, nome);
+        this.baralho = baralho;
     }
 
     @Override
@@ -13,6 +16,11 @@ public class CasaSorteOuReves extends Casa {
 
     @Override
     public void aoParar(Jogador jogador, ContextoDaJogada contexto) {
-        // TODO prompt 3
+        Carta carta = baralho.sacar();
+        contexto.cartaSacada(jogador, carta.texto());
+        carta.aplicar(jogador, contexto);
+        if (!carta.ficaComJogador()) {
+            baralho.devolver(carta);
+        }
     }
 }

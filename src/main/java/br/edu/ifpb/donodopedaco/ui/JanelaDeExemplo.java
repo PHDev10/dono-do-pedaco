@@ -28,6 +28,8 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
     private final JButton comprar = new JButton("Comprar");
     private final JButton recusar = new JButton("Recusar");
     private final JButton encerrar = new JButton("Encerrar turno");
+    private final JButton fianca = new JButton("Pagar fiança");
+    private final JButton cartaDeSaida = new JButton("Usar carta");
 
     public JanelaDeExemplo(ControladorDaPartida controlador) {
         super("Dono do Pedaço - exemplo");
@@ -42,11 +44,13 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
     }
 
     private void montarTela() {
-        JPanel botoes = new JPanel(new GridLayout(1, 4, 4, 4));
+        JPanel botoes = new JPanel(new GridLayout(2, 3, 4, 4));
         botoes.add(lancar);
         botoes.add(comprar);
         botoes.add(recusar);
         botoes.add(encerrar);
+        botoes.add(fianca);
+        botoes.add(cartaDeSaida);
 
         JPanel direita = new JPanel(new BorderLayout());
         direita.add(rotuloDaVez, BorderLayout.NORTH);
@@ -64,6 +68,8 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         comprar.addActionListener(e -> executar(controlador::comprarPropriedade));
         recusar.addActionListener(e -> executar(controlador::recusarCompra));
         encerrar.addActionListener(e -> executar(controlador::encerrarTurno));
+        fianca.addActionListener(e -> executar(controlador::pagarFianca));
+        cartaDeSaida.addActionListener(e -> executar(controlador::usarCartaDeSaida));
     }
 
     private void executar(Runnable comando) {
@@ -85,7 +91,8 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         modeloDeJogadores.clear();
         for (JogadorVisao j : controlador.jogadores()) {
             modeloDeJogadores.addElement(j.nome() + " (" + j.personagem() + ") R$ " + j.saldo()
-                    + " - casa " + j.posicao());
+                    + " - casa " + j.posicao() + (j.preso() ? " [PRESO]" : "")
+                    + (j.cartasDeSaida() > 0 ? " [carta de saída x" + j.cartasDeSaida() + "]" : ""));
         }
         FaseDoTurno fase = controlador.faseAtual();
         rotuloDaVez.setText("Vez de " + controlador.jogadorDaVez().nome() + " - fase " + fase);
@@ -93,6 +100,10 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         comprar.setEnabled(fase == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA);
         recusar.setEnabled(fase == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA);
         encerrar.setEnabled(fase == FaseDoTurno.AGUARDANDO_FIM_DO_TURNO);
+        JogadorVisao daVez = controlador.jogadorDaVez();
+        boolean podeSair = fase == FaseDoTurno.AGUARDANDO_DADOS && daVez.preso();
+        fianca.setEnabled(podeSair);
+        cartaDeSaida.setEnabled(podeSair && daVez.cartasDeSaida() > 0);
     }
 
     private void registrar(String texto) {
@@ -137,6 +148,26 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
     @Override
     public void voltaCompleta(JogadorVisao jogador, int bonus) {
         registrar(jogador.nome() + " completou a volta e recebeu R$ " + bonus);
+    }
+
+    @Override
+    public void jogadorPreso(JogadorVisao jogador, String motivo) {
+        registrar(jogador.nome() + " foi preso: " + motivo);
+    }
+
+    @Override
+    public void jogadorLiberto(JogadorVisao jogador, String motivo) {
+        registrar(jogador.nome() + " saiu da prisão: " + motivo);
+    }
+
+    @Override
+    public void cartaSacada(JogadorVisao jogador, String texto) {
+        registrar(jogador.nome() + " sacou: " + texto);
+    }
+
+    @Override
+    public void jogadaExtra(JogadorVisao jogador) {
+        registrar(jogador.nome() + " tirou dupla e joga de novo");
     }
 
     @Override

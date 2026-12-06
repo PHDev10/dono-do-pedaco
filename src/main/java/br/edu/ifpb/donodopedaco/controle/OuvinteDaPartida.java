@@ -35,6 +35,18 @@ public interface OuvinteDaPartida {
     default void mudancaDeVez(JogadorVisao novoJogadorDaVez) {
     }
 
+    default void jogadorPreso(JogadorVisao jogador, String motivo) {
+    }
+
+    default void jogadorLiberto(JogadorVisao jogador, String motivo) {
+    }
+
+    default void cartaSacada(JogadorVisao jogador, String texto) {
+    }
+
+    default void jogadaExtra(JogadorVisao jogador) {
+    }
+
     default void fimDePartida(List<JogadorVisao> vencedores) {
     }
 }

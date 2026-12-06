@@ -8,7 +8,8 @@ public class ConversorDeVisoes {
 
     public JogadorVisao jogador(Jogador jogador) {
         return new JogadorVisao(jogador.nome(), jogador.personagem(), jogador.saldo(),
-                jogador.posicao(), jogador.falido());
+                jogador.posicao(), jogador.falido(), jogador.preso(),
+                jogador.quantidadeDeCartasDeSaida());
     }
 
     public CasaVisao casa(Casa casa) {

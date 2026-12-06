@@ -10,6 +10,8 @@ public class Jogador {
     private final String nome;
     private final String personagem;
     private final List<Propriedade> propriedades = new ArrayList<>();
+    private final List<Carta> cartasDeSaida = new ArrayList<>();
+    private EstadoDoJogador estado = new EstadoLivre();
     private int saldo;
     private int posicao;
     private boolean falido;
@@ -25,6 +27,11 @@ public class Jogador {
         int destino = posicao + passos;
         posicao = destino % tamanhoDoTabuleiro;
         return destino >= tamanhoDoTabuleiro;
+    }
+
+    /** Teletransporte: nao paga bonus de volta; quem decide o bonus e a Partida. */
+    public void irPara(int novaPosicao) {
+        posicao = novaPosicao;
     }
 
     public void receber(int valor) {
@@ -57,6 +64,48 @@ public class Jogador {
 
     public List<Propriedade> propriedades() {
         return Collections.unmodifiableList(propriedades);
+    }
+
+    // --- prisao (State) ---
+
+    public boolean preso() {
+        return estado.preso();
+    }
+
+    public void prender() {
+        estado = new EstadoPreso();
+    }
+
+    public void liberar() {
+        estado = new EstadoLivre();
+    }
+
+    /** Pergunta ao estado atual se o lancamento faz o jogador andar. */
+    public boolean podeAndarCom(ResultadoDosDados resultado, SaidaDaPrisao saida) {
+        return estado.aoLancar(this, resultado, saida);
+    }
+
+    public void pagarFianca(SaidaDaPrisao saida) {
+        estado.pagarFianca(this, saida);
+    }
+
+    public void usarCartaDeSaida(SaidaDaPrisao saida) {
+        estado.usarCartaDeSaida(this, saida);
+    }
+
+    public void guardarCartaDeSaida(Carta carta) {
+        cartasDeSaida.add(carta);
+    }
+
+    public Carta retirarCartaDeSaida() {
+        if (cartasDeSaida.isEmpty()) {
+            throw new IllegalStateException(nome + " nao tem carta de saida da Prisao");
+        }
+        return cartasDeSaida.remove(cartasDeSaida.size() - 1);
+    }
+
+    public int quantidadeDeCartasDeSaida() {
+        return cartasDeSaida.size();
     }
 
     public void declararFalido() {

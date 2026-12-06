@@ -98,6 +98,30 @@ public class DifusorDeEventos implements EventosDaPartida {
     }
 
     @Override
+    public void jogadorPreso(Jogador jogador, String motivo) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        notificar(o -> o.jogadorPreso(visao, motivo));
+    }
+
+    @Override
+    public void jogadorLiberto(Jogador jogador, String motivo) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        notificar(o -> o.jogadorLiberto(visao, motivo));
+    }
+
+    @Override
+    public void cartaSacada(Jogador jogador, String texto) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        notificar(o -> o.cartaSacada(visao, texto));
+    }
+
+    @Override
+    public void jogadaExtra(Jogador jogador) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        notificar(o -> o.jogadaExtra(visao));
+    }
+
+    @Override
     public void fimDePartida(List<Jogador> vencedores) {
         List<JogadorVisao> visoes = vencedores.stream().map(conversor::jogador).toList();
         notificar(o -> o.fimDePartida(visoes));

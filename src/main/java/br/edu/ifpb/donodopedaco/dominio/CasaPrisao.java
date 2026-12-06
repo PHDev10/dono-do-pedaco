@@ -1,5 +1,6 @@
 package br.edu.ifpb.donodopedaco.dominio;
 
+/** Apenas visita: quem so passa ou cai aqui nao sofre efeito. */
 public class CasaPrisao extends Casa {
 
     public CasaPrisao(int indice, String nome) {
@@ -13,6 +14,5 @@ public class CasaPrisao extends Casa {
 
     @Override
     public void aoParar(Jogador jogador, ContextoDaJogada contexto) {
-        // TODO prompt 3
     }
 }
