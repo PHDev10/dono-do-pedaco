@@ -40,6 +40,26 @@ mvn compile exec:java   # abre a janela de exemplo
 
 O contrato entre a lógica e a interface está em [docs/CONTRATO.md](docs/CONTRATO.md).
 
+## Estrutura do projeto
+
+Pacote base `br.edu.ifpb.donodopedaco`:
+
+| Pacote | Conteúdo |
+|---|---|
+| `controle` | `ControladorDaPartida` (única porta de entrada da interface) e `JogadorInicial` |
+| `controle.visao` | Visões imutáveis de jogadores e casas |
+| `controle.observador` | Ouvintes (Observer) e difusão de eventos |
+| `dominio.dados` | Dados, resultado do lançamento e controle de duplas |
+| `dominio.jogador` | Jogador, estados livre/preso e regras de prisão |
+| `dominio.tabuleiro` | Tabuleiro e casas (início, imposto, prisão, sorte ou revés...) |
+| `dominio.propriedade` | Terrenos, comerciais, empresas, grupos de cor e gestão de patrimônio |
+| `dominio.aluguel` | Políticas de aluguel (Strategy) |
+| `dominio.carta` | Cartas de Sorte ou Revés e baralho |
+| `dominio.partida` | Partida, fases do turno, modos de fim, eventos do domínio e exceções |
+| `ui` | Interface Swing (única parte que usa Swing) |
+
+O domínio não depende de `controle` nem de `ui`, e `controle` não depende de `ui`.
+
 ## Autores
 
 - Pedro Henrique: lógica do jogo

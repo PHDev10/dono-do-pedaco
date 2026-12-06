@@ -1,10 +1,10 @@
 package br.edu.ifpb.donodopedaco.ui;
 
-import br.edu.ifpb.donodopedaco.controle.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
-import br.edu.ifpb.donodopedaco.controle.JogadorVisao;
-import br.edu.ifpb.donodopedaco.controle.OuvinteDaPartida;
-import br.edu.ifpb.donodopedaco.dominio.FaseDoTurno;
+import br.edu.ifpb.donodopedaco.controle.observador.OuvinteDaPartida;
+import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import javax.swing.DefaultListModel;
