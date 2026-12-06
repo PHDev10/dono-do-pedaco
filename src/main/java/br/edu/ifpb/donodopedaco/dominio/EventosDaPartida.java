@@ -1,0 +1,40 @@
+package br.edu.ifpb.donodopedaco.dominio;
+
+import java.util.List;
+
+/** Eventos emitidos pelo dominio. O controle os traduz para o Observer exposto a interface. */
+public interface EventosDaPartida {
+
+    default void dadosLancados(Jogador jogador, ResultadoDosDados resultado) {
+    }
+
+    default void jogadorMovido(Jogador jogador, int origem, int destino) {
+    }
+
+    default void saldoAlterado(Jogador jogador) {
+    }
+
+    default void ofertaDeCompra(Jogador jogador, Propriedade propriedade) {
+    }
+
+    default void propriedadeComprada(Jogador jogador, Propriedade propriedade) {
+    }
+
+    default void compraRecusada(Jogador jogador, Propriedade propriedade) {
+    }
+
+    default void aluguelPago(Jogador pagador, Jogador dono, Propriedade propriedade, int valor) {
+    }
+
+    default void impostoPago(Jogador jogador, int valor) {
+    }
+
+    default void voltaCompleta(Jogador jogador, int bonus) {
+    }
+
+    default void mudancaDeVez(Jogador novoJogadorDaVez) {
+    }
+
+    default void fimDePartida(List<Jogador> vencedores) {
+    }
+}

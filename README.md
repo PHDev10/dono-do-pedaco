@@ -31,7 +31,14 @@ O código busca baixo acoplamento, alta coesão, polimorfismo e abertura para ex
 
 ## Instalação e execução
 
-Requisitos: JDK 21 e Maven. As instruções de execução serão adicionadas quando a estrutura inicial do projeto estiver no repositório.
+Requisitos: JDK 21 e Maven.
+
+```
+mvn test                # executa os testes
+mvn compile exec:java   # abre a janela de exemplo
+```
+
+O contrato entre a lógica e a interface está em [docs/CONTRATO.md](docs/CONTRATO.md).
 
 ## Autores
 

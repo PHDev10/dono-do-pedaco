@@ -1,0 +1,40 @@
+package br.edu.ifpb.donodopedaco.controle;
+
+import java.util.List;
+
+/** Observer: a interface implementa apenas os eventos que lhe interessam. */
+public interface OuvinteDaPartida {
+
+    default void dadosLancados(JogadorVisao jogador, int primeiroDado, int segundoDado) {
+    }
+
+    default void jogadorMovido(JogadorVisao jogador, int origem, int destino) {
+    }
+
+    default void saldoAlterado(JogadorVisao jogador) {
+    }
+
+    default void ofertaDeCompra(JogadorVisao jogador, CasaVisao casa) {
+    }
+
+    default void propriedadeComprada(JogadorVisao jogador, CasaVisao casa) {
+    }
+
+    default void compraRecusada(JogadorVisao jogador, CasaVisao casa) {
+    }
+
+    default void aluguelPago(JogadorVisao pagador, JogadorVisao dono, CasaVisao casa, int valor) {
+    }
+
+    default void impostoPago(JogadorVisao jogador, int valor) {
+    }
+
+    default void voltaCompleta(JogadorVisao jogador, int bonus) {
+    }
+
+    default void mudancaDeVez(JogadorVisao novoJogadorDaVez) {
+    }
+
+    default void fimDePartida(List<JogadorVisao> vencedores) {
+    }
+}

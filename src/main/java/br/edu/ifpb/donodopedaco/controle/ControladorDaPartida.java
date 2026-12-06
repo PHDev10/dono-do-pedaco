@@ -1,0 +1,110 @@
+package br.edu.ifpb.donodopedaco.controle;
+
+import br.edu.ifpb.donodopedaco.dominio.Dados;
+import br.edu.ifpb.donodopedaco.dominio.DadosAleatorios;
+import br.edu.ifpb.donodopedaco.dominio.FaseDoTurno;
+import br.edu.ifpb.donodopedaco.dominio.Jogador;
+import br.edu.ifpb.donodopedaco.dominio.ModoDeFim;
+import br.edu.ifpb.donodopedaco.dominio.Partida;
+import br.edu.ifpb.donodopedaco.dominio.Regras;
+import br.edu.ifpb.donodopedaco.dominio.Tabuleiro;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * GRASP Controller: unica porta de entrada da interface. Recebe comandos, delega ao dominio
+ * e so devolve visoes imutaveis.
+ */
+public class ControladorDaPartida {
+
+    private static final int MINIMO_DE_JOGADORES = 2;
+    private static final int MAXIMO_DE_JOGADORES = 6;
+
+    private final Dados dados;
+    private final Regras regras;
+    private final ConversorDeVisoes conversor = new ConversorDeVisoes();
+    private final DifusorDeEventos difusor = new DifusorDeEventos(conversor);
+    private Partida partida;
+
+    public ControladorDaPartida() {
+        this(new DadosAleatorios());
+    }
+
+    public ControladorDaPartida(Dados dados) {
+        this.dados = dados;
+        this.regras = new Regras(1500, 200);
+    }
+
+    public void adicionarOuvinte(OuvinteDaPartida ouvinte) {
+        difusor.adicionar(ouvinte);
+    }
+
+    public void removerOuvinte(OuvinteDaPartida ouvinte) {
+        difusor.remover(ouvinte);
+    }
+
+    public void iniciarPartida(List<JogadorInicial> participantes, ModoDeFim modoDeFim) {
+        validar(participantes);
+        List<Jogador> jogadores = participantes.stream()
+                .map(p -> new Jogador(p.nome().trim(), p.personagem(), regras.saldoInicial()))
+                .toList();
+        partida = new Partida(jogadores, new Tabuleiro(), dados, regras, modoDeFim, difusor);
+    }
+
+    public void lancarDados() {
+        partidaIniciada().lancarDados();
+    }
+
+    public void comprarPropriedade() {
+        partidaIniciada().comprarPropriedade();
+    }
+
+    public void recusarCompra() {
+        partidaIniciada().recusarCompra();
+    }
+
+    public void encerrarTurno() {
+        partidaIniciada().encerrarTurno();
+    }
+
+    public List<JogadorVisao> jogadores() {
+        return partidaIniciada().jogadores().stream().map(conversor::jogador).toList();
+    }
+
+    public List<CasaVisao> casas() {
+        return partidaIniciada().tabuleiro().casas().stream().map(conversor::casa).toList();
+    }
+
+    public JogadorVisao jogadorDaVez() {
+        return conversor.jogador(partidaIniciada().jogadorDaVez());
+    }
+
+    public FaseDoTurno faseAtual() {
+        return partidaIniciada().fase();
+    }
+
+    private Partida partidaIniciada() {
+        if (partida == null) {
+            throw new IllegalStateException("A partida ainda nao foi iniciada");
+        }
+        return partida;
+    }
+
+    private void validar(List<JogadorInicial> participantes) {
+        if (participantes == null || participantes.size() < MINIMO_DE_JOGADORES
+                || participantes.size() > MAXIMO_DE_JOGADORES) {
+            throw new IllegalArgumentException(
+                    "A partida precisa de " + MINIMO_DE_JOGADORES + " a " + MAXIMO_DE_JOGADORES + " jogadores");
+        }
+        Set<String> nomes = new HashSet<>();
+        for (JogadorInicial p : participantes) {
+            if (p.nome() == null || p.nome().isBlank()) {
+                throw new IllegalArgumentException("Todo jogador precisa de nome");
+            }
+            if (!nomes.add(p.nome().trim().toLowerCase())) {
+                throw new IllegalArgumentException("Nome de jogador repetido: " + p.nome());
+            }
+        }
+    }
+}

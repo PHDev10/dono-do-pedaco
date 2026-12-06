@@ -1,0 +1,105 @@
+package br.edu.ifpb.donodopedaco.controle;
+
+import br.edu.ifpb.donodopedaco.dominio.EventosDaPartida;
+import br.edu.ifpb.donodopedaco.dominio.Jogador;
+import br.edu.ifpb.donodopedaco.dominio.Propriedade;
+import br.edu.ifpb.donodopedaco.dominio.ResultadoDosDados;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Recebe eventos do dominio, converte em visoes e notifica os ouvintes registrados. */
+public class DifusorDeEventos implements EventosDaPartida {
+
+    private final List<OuvinteDaPartida> ouvintes = new ArrayList<>();
+    private final ConversorDeVisoes conversor;
+
+    public DifusorDeEventos(ConversorDeVisoes conversor) {
+        this.conversor = conversor;
+    }
+
+    public void adicionar(OuvinteDaPartida ouvinte) {
+        ouvintes.add(ouvinte);
+    }
+
+    public void remover(OuvinteDaPartida ouvinte) {
+        ouvintes.remove(ouvinte);
+    }
+
+    private void notificar(Consumer<OuvinteDaPartida> aviso) {
+        for (OuvinteDaPartida ouvinte : new ArrayList<>(ouvintes)) {
+            aviso.accept(ouvinte);
+        }
+    }
+
+    @Override
+    public void dadosLancados(Jogador jogador, ResultadoDosDados resultado) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        notificar(o -> o.dadosLancados(visao, resultado.primeiro(), resultado.segundo()));
+    }
+
+    @Override
+    public void jogadorMovido(Jogador jogador, int origem, int destino) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        notificar(o -> o.jogadorMovido(visao, origem, destino));
+    }
+
+    @Override
+    public void saldoAlterado(Jogador jogador) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        notificar(o -> o.saldoAlterado(visao));
+    }
+
+    @Override
+    public void ofertaDeCompra(Jogador jogador, Propriedade propriedade) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        CasaVisao casa = conversor.casa(propriedade);
+        notificar(o -> o.ofertaDeCompra(visao, casa));
+    }
+
+    @Override
+    public void propriedadeComprada(Jogador jogador, Propriedade propriedade) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        CasaVisao casa = conversor.casa(propriedade);
+        notificar(o -> o.propriedadeComprada(visao, casa));
+    }
+
+    @Override
+    public void compraRecusada(Jogador jogador, Propriedade propriedade) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        CasaVisao casa = conversor.casa(propriedade);
+        notificar(o -> o.compraRecusada(visao, casa));
+    }
+
+    @Override
+    public void aluguelPago(Jogador pagador, Jogador dono, Propriedade propriedade, int valor) {
+        JogadorVisao visaoPagador = conversor.jogador(pagador);
+        JogadorVisao visaoDono = conversor.jogador(dono);
+        CasaVisao casa = conversor.casa(propriedade);
+        notificar(o -> o.aluguelPago(visaoPagador, visaoDono, casa, valor));
+    }
+
+    @Override
+    public void impostoPago(Jogador jogador, int valor) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        notificar(o -> o.impostoPago(visao, valor));
+    }
+
+    @Override
+    public void voltaCompleta(Jogador jogador, int bonus) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        notificar(o -> o.voltaCompleta(visao, bonus));
+    }
+
+    @Override
+    public void mudancaDeVez(Jogador novoJogadorDaVez) {
+        JogadorVisao visao = conversor.jogador(novoJogadorDaVez);
+        notificar(o -> o.mudancaDeVez(visao));
+    }
+
+    @Override
+    public void fimDePartida(List<Jogador> vencedores) {
+        List<JogadorVisao> visoes = vencedores.stream().map(conversor::jogador).toList();
+        notificar(o -> o.fimDePartida(visoes));
+    }
+}
