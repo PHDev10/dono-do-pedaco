@@ -2,7 +2,7 @@ package br.edu.ifpb.donodopedaco.ui;
 
 import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
 import br.edu.ifpb.donodopedaco.controle.JogadorInicial;
-import br.edu.ifpb.donodopedaco.dominio.ModoSemLimite;
+import br.edu.ifpb.donodopedaco.dominio.partida.ModoSemLimite;
 import java.util.List;
 import javax.swing.SwingUtilities;
 

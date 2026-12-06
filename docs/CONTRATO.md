@@ -2,7 +2,42 @@
 
 A interface (pacote `ui`) conversa **somente** com `br.edu.ifpb.donodopedaco.controle.ControladorDaPartida`.
 Ela nunca recebe `Jogador` nem `Casa` mutáveis: só `JogadorVisao` e `CasaVisao` (records imutáveis).
-Dinheiro é sempre `int`, em reais. Os enums `FaseDoTurno` e `TipoDeCasa` ficam em `dominio` (são apenas valores).
+Dinheiro é sempre `int`, em reais. Os enums `FaseDoTurno` (`dominio.partida`) e `TipoDeCasa` (`dominio.tabuleiro`) são apenas valores. Os pacotes de cada tipo estão em "Tipos que a interface importa" (**mudança de pacote** nesta versão).
+
+## Mapa de pacotes
+
+Base: `br.edu.ifpb.donodopedaco`.
+
+| Pacote | Conteúdo |
+|---|---|
+| `controle` | `ControladorDaPartida` (única porta de entrada) e `JogadorInicial` |
+| `controle.visao` | Visões imutáveis (`JogadorVisao`, `CasaVisao`) e o conversor domínio → visão |
+| `controle.observador` | `OuvinteDaPartida` (Observer) e o difusor que traduz eventos do domínio |
+| `dominio.dados` | `Dados` e `DadosAleatorios`, `ResultadoDosDados`, `DuplasDoTurno` |
+| `dominio.jogador` | `Jogador`, estados livre/preso (State) e regras de prisão |
+| `dominio.tabuleiro` | `Tabuleiro`, `Casa` e suas subclasses, `TipoDeCasa` |
+| `dominio.propriedade` | `Propriedade`, `Terreno`, `EstabelecimentoComercial`, `Empresa`, `GrupoDeTerrenos`, `GestaoDePatrimonio` |
+| `dominio.aluguel` | `PoliticaDeAluguel` (Strategy) e suas implementações |
+| `dominio.carta` | Cartas de Sorte ou Revés, `Baralho` e embaralhadores |
+| `dominio.partida` | `Partida` (turnos), fases, modos de fim, regras, eventos do domínio e exceções |
+| `ui` | Janela Swing (só aqui existe Swing) |
+
+## Tipos que a interface importa
+
+**Mudança de pacote**: ajuste os imports da UI para estes endereços. A UI não deve importar nada além disto.
+
+| Tipo | Pacote completo |
+|---|---|
+| `ControladorDaPartida` | `br.edu.ifpb.donodopedaco.controle` |
+| `JogadorInicial` | `br.edu.ifpb.donodopedaco.controle` |
+| `JogadorVisao` | `br.edu.ifpb.donodopedaco.controle.visao` |
+| `CasaVisao` | `br.edu.ifpb.donodopedaco.controle.visao` |
+| `OuvinteDaPartida` | `br.edu.ifpb.donodopedaco.controle.observador` |
+| `FaseDoTurno` | `br.edu.ifpb.donodopedaco.dominio.partida` |
+| `ModoDeFim`, `ModoSemLimite`, `ModoComLimite` | `br.edu.ifpb.donodopedaco.dominio.partida` |
+| `ComandoForaDeFaseException` | `br.edu.ifpb.donodopedaco.dominio.partida` |
+| `AcaoNaoPermitidaException` | `br.edu.ifpb.donodopedaco.dominio.partida` |
+| `TipoDeCasa` | `br.edu.ifpb.donodopedaco.dominio.tabuleiro` |
 
 ## Comandos
 
@@ -132,7 +167,9 @@ Comerciais e empresas não aceitam melhorias e seu aluguel não mudou; podem ser
 
 ## Mudanças desta versão
 
-Tudo é aditivo; nada do que já existia mudou.
+**Mudança de pacote (refatoração pura):** as classes foram reorganizadas em subpacotes; nenhum comportamento ou assinatura mudou. Veja "Mapa de pacotes" e "Tipos que a interface importa".
+
+A versão anterior (melhorias e venda ao banco) era aditiva:
 
 1. Novos comandos: `construir(i)`, `venderMelhoria(i)`, `venderAoBanco(i)`.
 2. Novas consultas para habilitar botões: `podeConstruir(i)`, `podeVenderMelhoria(i)`, `podeVenderAoBanco(i)`, `valorDeVendaAoBanco(i)`.
