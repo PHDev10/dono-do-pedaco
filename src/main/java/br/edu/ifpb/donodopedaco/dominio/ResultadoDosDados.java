@@ -12,4 +12,8 @@ public record ResultadoDosDados(int primeiro, int segundo) {
     public int soma() {
         return primeiro + segundo;
     }
+
+    public boolean dupla() {
+        return primeiro == segundo;
+    }
 }

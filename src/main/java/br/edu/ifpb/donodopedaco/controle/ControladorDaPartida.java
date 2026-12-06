@@ -1,7 +1,11 @@
 package br.edu.ifpb.donodopedaco.controle;
 
+import br.edu.ifpb.donodopedaco.dominio.Baralho;
+import br.edu.ifpb.donodopedaco.dominio.CartasPadrao;
 import br.edu.ifpb.donodopedaco.dominio.Dados;
 import br.edu.ifpb.donodopedaco.dominio.DadosAleatorios;
+import br.edu.ifpb.donodopedaco.dominio.EmbaralhadorAleatorio;
+import br.edu.ifpb.donodopedaco.dominio.Embaralhador;
 import br.edu.ifpb.donodopedaco.dominio.FaseDoTurno;
 import br.edu.ifpb.donodopedaco.dominio.Jogador;
 import br.edu.ifpb.donodopedaco.dominio.ModoDeFim;
@@ -22,6 +26,7 @@ public class ControladorDaPartida {
     private static final int MAXIMO_DE_JOGADORES = 6;
 
     private final Dados dados;
+    private final Embaralhador embaralhador;
     private final Regras regras;
     private final ConversorDeVisoes conversor = new ConversorDeVisoes();
     private final DifusorDeEventos difusor = new DifusorDeEventos(conversor);
@@ -32,7 +37,12 @@ public class ControladorDaPartida {
     }
 
     public ControladorDaPartida(Dados dados) {
+        this(dados, new EmbaralhadorAleatorio());
+    }
+
+    public ControladorDaPartida(Dados dados, Embaralhador embaralhador) {
         this.dados = dados;
+        this.embaralhador = embaralhador;
         this.regras = new Regras(1500, 200);
     }
 
@@ -49,11 +59,20 @@ public class ControladorDaPartida {
         List<Jogador> jogadores = participantes.stream()
                 .map(p -> new Jogador(p.nome().trim(), p.personagem(), regras.saldoInicial()))
                 .toList();
-        partida = new Partida(jogadores, new Tabuleiro(), dados, regras, modoDeFim, difusor);
+        Tabuleiro tabuleiro = new Tabuleiro(new Baralho(new CartasPadrao().criar(), embaralhador));
+        partida = new Partida(jogadores, tabuleiro, dados, regras, modoDeFim, difusor);
     }
 
     public void lancarDados() {
         partidaIniciada().lancarDados();
+    }
+
+    public void pagarFianca() {
+        partidaIniciada().pagarFianca();
+    }
+
+    public void usarCartaDeSaida() {
+        partidaIniciada().usarCartaDeSaida();
     }
 
     public void comprarPropriedade() {

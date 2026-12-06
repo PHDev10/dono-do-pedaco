@@ -13,6 +13,6 @@ public class CasaVaParaPrisao extends Casa {
 
     @Override
     public void aoParar(Jogador jogador, ContextoDaJogada contexto) {
-        // TODO prompt 3
+        contexto.enviarParaPrisao(jogador, "Caiu em Vá para a Prisão");
     }
 }

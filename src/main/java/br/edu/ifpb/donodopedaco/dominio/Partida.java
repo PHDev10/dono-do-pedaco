@@ -11,10 +11,13 @@ public class Partida {
     private final Regras regras;
     private final ModoDeFim modoDeFim;
     private final EventosDaPartida eventos;
+    private final RegrasDaPrisao prisao;
+    private final DuplasDoTurno duplas = new DuplasDoTurno();
 
     private int indiceDaVez;
     private FaseDoTurno fase = FaseDoTurno.AGUARDANDO_DADOS;
     private Propriedade ofertaPendente;
+    private boolean jogadaExtraPendente;
 
     public Partida(List<Jogador> jogadores, Tabuleiro tabuleiro, Dados dados, Regras regras,
                    ModoDeFim modoDeFim, EventosDaPartida eventos) {
@@ -24,6 +27,7 @@ public class Partida {
         this.regras = regras;
         this.modoDeFim = modoDeFim;
         this.eventos = eventos;
+        this.prisao = new RegrasDaPrisao(tabuleiro, eventos);
     }
 
     public void lancarDados() {
@@ -32,17 +36,19 @@ public class Partida {
         ResultadoDosDados resultado = dados.lancar();
         eventos.dadosLancados(jogador, resultado);
 
-        int origem = jogador.posicao();
-        boolean completouVolta = jogador.mover(resultado.soma(), tabuleiro.tamanho());
-        eventos.jogadorMovido(jogador, origem, jogador.posicao());
-        if (completouVolta) {
-            jogador.receber(regras.bonusDeVolta());
-            eventos.voltaCompleta(jogador, regras.bonusDeVolta());
-            eventos.saldoAlterado(jogador);
-        }
-
+        boolean estavaPreso = jogador.preso();
         ofertaPendente = null;
-        tabuleiro.casaEm(jogador.posicao()).aoParar(jogador, new JogadaEmAndamento(resultado.soma()));
+        if (!estavaPreso && duplas.registrar(resultado) >= 3) {
+            prisao.enviar(jogador, "Terceira dupla seguida");
+            duplas.zerar();
+        } else if (jogador.podeAndarCom(resultado, prisao)) {
+            JogadaEmAndamento jogada = new JogadaEmAndamento(resultado.soma());
+            int origem = jogador.posicao();
+            boolean voltaCompleta = jogador.mover(resultado.soma(), tabuleiro.tamanho());
+            chegarEm(jogador, origem, voltaCompleta, jogada);
+        }
+        // Quem saiu da prisao por dupla nao joga de novo; quem foi preso nesta jogada tambem nao.
+        jogadaExtraPendente = !estavaPreso && resultado.dupla() && !jogador.preso();
 
         if (ofertaPendente == null) {
             fase = FaseDoTurno.AGUARDANDO_FIM_DO_TURNO;
@@ -50,6 +56,16 @@ public class Partida {
             fase = FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA;
             eventos.ofertaDeCompra(jogador, ofertaPendente);
         }
+    }
+
+    public void pagarFianca() {
+        exigirFase("pagarFianca", FaseDoTurno.AGUARDANDO_DADOS);
+        jogadorDaVez().pagarFianca(prisao);
+    }
+
+    public void usarCartaDeSaida() {
+        exigirFase("usarCartaDeSaida", FaseDoTurno.AGUARDANDO_DADOS);
+        jogadorDaVez().usarCartaDeSaida(prisao);
     }
 
     public void comprarPropriedade() {
@@ -73,10 +89,16 @@ public class Partida {
 
     public void encerrarTurno() {
         exigirFase("encerrarTurno", FaseDoTurno.AGUARDANDO_FIM_DO_TURNO);
+        fase = FaseDoTurno.AGUARDANDO_DADOS;
+        if (jogadaExtraPendente) {
+            jogadaExtraPendente = false;
+            eventos.jogadaExtra(jogadorDaVez());
+            return;
+        }
+        duplas.zerar();
         do {
             indiceDaVez = (indiceDaVez + 1) % jogadores.size();
         } while (jogadorDaVez().falido());
-        fase = FaseDoTurno.AGUARDANDO_DADOS;
         eventos.mudancaDeVez(jogadorDaVez());
     }
 
@@ -100,13 +122,24 @@ public class Partida {
         return modoDeFim;
     }
 
+    /** Depois de qualquer deslocamento: avisa, paga o bonus de volta e aplica a casa de chegada. */
+    private void chegarEm(Jogador jogador, int origem, boolean voltaCompleta, ContextoDaJogada contexto) {
+        eventos.jogadorMovido(jogador, origem, jogador.posicao());
+        if (voltaCompleta) {
+            jogador.receber(regras.bonusDeVolta());
+            eventos.voltaCompleta(jogador, regras.bonusDeVolta());
+            eventos.saldoAlterado(jogador);
+        }
+        tabuleiro.casaEm(jogador.posicao()).aoParar(jogador, contexto);
+    }
+
     private void exigirFase(String comando, FaseDoTurno esperada) {
         if (fase != esperada) {
             throw new ComandoForaDeFaseException(comando, fase, esperada);
         }
     }
 
-    /** Contexto entregue a casa onde o jogador parou, valido apenas para uma jogada. */
+    /** Contexto entregue as casas e cartas, valido apenas para uma jogada. */
     private class JogadaEmAndamento implements ContextoDaJogada {
 
         private final int somaDosDados;
@@ -136,6 +169,40 @@ public class Partida {
         public void impostoPago(Jogador jogador, int valor) {
             eventos.impostoPago(jogador, valor);
             eventos.saldoAlterado(jogador);
+        }
+
+        @Override
+        public void saldoAlterado(Jogador jogador) {
+            eventos.saldoAlterado(jogador);
+        }
+
+        @Override
+        public void cartaSacada(Jogador jogador, String texto) {
+            eventos.cartaSacada(jogador, texto);
+        }
+
+        @Override
+        public void enviarParaPrisao(Jogador jogador, String motivo) {
+            prisao.enviar(jogador, motivo);
+        }
+
+        @Override
+        public void avancarAte(Jogador jogador, int destino) {
+            int origem = jogador.posicao();
+            jogador.irPara(destino);
+            chegarEm(jogador, origem, destino < origem, this);
+        }
+
+        @Override
+        public void recuar(Jogador jogador, int casas) {
+            int origem = jogador.posicao();
+            jogador.irPara(Math.floorMod(origem - casas, tabuleiro.tamanho()));
+            chegarEm(jogador, origem, false, this);
+        }
+
+        @Override
+        public List<Jogador> outrosJogadores(Jogador jogador) {
+            return jogadores.stream().filter(j -> j != jogador && !j.falido()).toList();
         }
     }
 }

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import br.edu.ifpb.donodopedaco.dominio.ComandoForaDeFaseException;
 import br.edu.ifpb.donodopedaco.dominio.DadosDeterministicos;
 import br.edu.ifpb.donodopedaco.dominio.FaseDoTurno;
-import br.edu.ifpb.donodopedaco.dominio.ModoDeFim;
+import br.edu.ifpb.donodopedaco.dominio.ModoSemLimite;
 import br.edu.ifpb.donodopedaco.dominio.TipoDeCasa;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,12 +41,22 @@ class ControladorDaPartidaTest {
             }
 
             @Override
+            public void jogadorPreso(JogadorVisao jogador, String motivo) {
+                eventos.add("preso:" + jogador.nome());
+            }
+
+            @Override
+            public void jogadaExtra(JogadorVisao jogador) {
+                eventos.add("extra:" + jogador.nome());
+            }
+
+            @Override
             public void mudancaDeVez(JogadorVisao novo) {
                 eventos.add("vez:" + novo.nome());
             }
         });
         c.iniciarPartida(List.of(new JogadorInicial("Ana", "Chapeu"), new JogadorInicial("Bruno", "Carro")),
-                ModoDeFim.semLimite());
+                new ModoSemLimite());
         return c;
     }
 
@@ -62,24 +72,24 @@ class ControladorDaPartidaTest {
 
     @Test
     void cairEmPropriedadeLivreOfereceCompraEComprarAvancaFase() {
-        ControladorDaPartida c = iniciar(1, 1); // casa 2: Mandacaru, R$ 60
+        ControladorDaPartida c = iniciar(1, 3); // casa 4: Companhia de Agua do Brejo, R$ 150
         c.lancarDados();
         assertEquals(FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA, c.faseAtual());
-        assertEquals(List.of("oferta:Mandacaru"), eventos);
+        assertEquals(List.of("oferta:Companhia de Água do Brejo"), eventos);
         c.comprarPropriedade();
         assertEquals(FaseDoTurno.AGUARDANDO_FIM_DO_TURNO, c.faseAtual());
-        assertEquals(1440, c.jogadores().get(0).saldo());
-        assertEquals("Ana", c.casas().get(2).dono());
+        assertEquals(1350, c.jogadores().get(0).saldo());
+        assertEquals("Ana", c.casas().get(4).dono());
     }
 
     @Test
     void recusarCompraNaoAlteraSaldoNemDono() {
-        ControladorDaPartida c = iniciar(1, 1);
+        ControladorDaPartida c = iniciar(1, 3);
         c.lancarDados();
         c.recusarCompra();
         assertEquals(FaseDoTurno.AGUARDANDO_FIM_DO_TURNO, c.faseAtual());
         assertEquals(1500, c.jogadores().get(0).saldo());
-        assertEquals(null, c.casas().get(2).dono());
+        assertEquals(null, c.casas().get(4).dono());
     }
 
     @Test
@@ -93,7 +103,7 @@ class ControladorDaPartidaTest {
 
     @Test
     void encerrarTurnoPassaAVezEVoltaParaAguardandoDados() {
-        ControladorDaPartida c = iniciar(1, 1);
+        ControladorDaPartida c = iniciar(1, 3);
         c.lancarDados();
         c.recusarCompra();
         c.encerrarTurno();
@@ -104,21 +114,21 @@ class ControladorDaPartidaTest {
 
     @Test
     void aluguelEPagoAoDonoEAvisaOuvinte() {
-        ControladorDaPartida c = iniciar(1, 1, 1, 1); // ambos caem na casa 2 (aluguel 4)
+        ControladorDaPartida c = iniciar(1, 3, 1, 3); // ambos caem na casa 4 (empresa: 4 x 4 = 16)
         c.lancarDados();
         c.comprarPropriedade();
         c.encerrarTurno();
         c.lancarDados();
-        assertEquals(1496, c.jogadores().get(1).saldo());
-        assertEquals(1444, c.jogadores().get(0).saldo());
-        assertTrue(eventos.contains("aluguel:Bruno>Ana:4"));
+        assertEquals(1484, c.jogadores().get(1).saldo());
+        assertEquals(1366, c.jogadores().get(0).saldo());
+        assertTrue(eventos.contains("aluguel:Bruno>Ana:16"));
         assertEquals(FaseDoTurno.AGUARDANDO_FIM_DO_TURNO, c.faseAtual());
     }
 
     @Test
     void voltaCompletaPaga200EAvisaOuvinte() {
-        // Ana: 12 + 12 + 6 = 30 -> volta na terceira jogada (casa 2). Bruno joga no meio.
-        ControladorDaPartida c = iniciar(6, 6, 1, 2, 6, 6, 1, 2, 6, 6);
+        // Ana: 11 + 11 + 11 = 33 -> volta na terceira jogada (casa 5). Bruno joga no meio.
+        ControladorDaPartida c = iniciar(6, 5, 1, 3, 6, 5, 1, 3, 6, 5);
         for (int rodada = 0; rodada < 3; rodada++) {
             c.lancarDados();
             if (c.faseAtual() == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA) {
@@ -138,7 +148,7 @@ class ControladorDaPartidaTest {
 
     @Test
     void comandosForaDeFaseLancamExcecaoClara() {
-        ControladorDaPartida c = iniciar(1, 1);
+        ControladorDaPartida c = iniciar(1, 3);
         assertThrows(ComandoForaDeFaseException.class, c::comprarPropriedade);
         assertThrows(ComandoForaDeFaseException.class, c::recusarCompra);
         assertThrows(ComandoForaDeFaseException.class, c::encerrarTurno);
@@ -160,13 +170,58 @@ class ControladorDaPartidaTest {
     void iniciarValidaQuantidadeENomes() {
         ControladorDaPartida c = new ControladorDaPartida();
         assertThrows(IllegalArgumentException.class,
-                () -> c.iniciarPartida(List.of(new JogadorInicial("So", "x")), ModoDeFim.semLimite()));
+                () -> c.iniciarPartida(List.of(new JogadorInicial("So", "x")), new ModoSemLimite()));
         assertThrows(IllegalArgumentException.class, () -> c.iniciarPartida(
-                List.of(new JogadorInicial("Ana", "x"), new JogadorInicial("ana", "y")), ModoDeFim.semLimite()));
+                List.of(new JogadorInicial("Ana", "x"), new JogadorInicial("ana", "y")), new ModoSemLimite()));
         List<JogadorInicial> sete = new ArrayList<>();
         for (int i = 0; i < 7; i++) {
             sete.add(new JogadorInicial("J" + i, "p"));
         }
-        assertThrows(IllegalArgumentException.class, () -> c.iniciarPartida(sete, ModoDeFim.semLimite()));
+        assertThrows(IllegalArgumentException.class, () -> c.iniciarPartida(sete, new ModoSemLimite()));
+    }
+
+    private ControladorDaPartida controladorComTresDuplas() {
+        ControladorDaPartida c = iniciar(1, 1, 2, 2, 3, 3);
+        for (int i = 0; i < 2; i++) {
+            c.lancarDados();
+            c.recusarCompra();
+            c.encerrarTurno(); // dupla: Ana joga de novo
+        }
+        c.lancarDados(); // terceira dupla: Ana vai presa
+        return c;
+    }
+
+    @Test
+    void duplaDevolveAMesmaVezEAvisaOuvinte() {
+        ControladorDaPartida c = iniciar(1, 1);
+        c.lancarDados();
+        c.recusarCompra();
+        c.encerrarTurno();
+        assertEquals("Ana", c.jogadorDaVez().nome());
+        assertEquals(FaseDoTurno.AGUARDANDO_DADOS, c.faseAtual());
+        assertTrue(eventos.contains("extra:Ana"));
+    }
+
+    @Test
+    void visaoMostraJogadorPresoEPagarFiancaLiberta() {
+        ControladorDaPartida c = controladorComTresDuplas();
+        JogadorVisao ana = c.jogadores().get(0);
+        assertTrue(ana.preso());
+        assertEquals(7, ana.posicao());
+        assertEquals(0, ana.cartasDeSaida());
+        assertTrue(eventos.contains("preso:Ana"));
+        c.encerrarTurno();
+        assertEquals("Bruno", c.jogadorDaVez().nome());
+    }
+
+    @Test
+    void pagarFiancaEUsarCartaExigemJogadorPresoEFaseDeDados() {
+        ControladorDaPartida livre = iniciar(1, 2);
+        assertThrows(IllegalStateException.class, livre::pagarFianca);
+        assertThrows(IllegalStateException.class, livre::usarCartaDeSaida);
+
+        ControladorDaPartida c = controladorComTresDuplas(); // fase AGUARDANDO_FIM_DO_TURNO
+        assertThrows(ComandoForaDeFaseException.class, c::pagarFianca);
+        assertThrows(ComandoForaDeFaseException.class, c::usarCartaDeSaida);
     }
 }

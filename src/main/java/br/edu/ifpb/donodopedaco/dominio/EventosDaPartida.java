@@ -35,6 +35,18 @@ public interface EventosDaPartida {
     default void mudancaDeVez(Jogador novoJogadorDaVez) {
     }
 
+    default void jogadorPreso(Jogador jogador, String motivo) {
+    }
+
+    default void jogadorLiberto(Jogador jogador, String motivo) {
+    }
+
+    default void cartaSacada(Jogador jogador, String texto) {
+    }
+
+    default void jogadaExtra(Jogador jogador) {
+    }
+
     default void fimDePartida(List<Jogador> vencedores) {
     }
 }

@@ -2,7 +2,7 @@ package br.edu.ifpb.donodopedaco.ui;
 
 import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
 import br.edu.ifpb.donodopedaco.controle.JogadorInicial;
-import br.edu.ifpb.donodopedaco.dominio.ModoDeFim;
+import br.edu.ifpb.donodopedaco.dominio.ModoSemLimite;
 import java.util.List;
 import javax.swing.SwingUtilities;
 
@@ -13,7 +13,7 @@ public class Main {
         controlador.iniciarPartida(List.of(
                 new JogadorInicial("Ana", "Chapéu"),
                 new JogadorInicial("Bruno", "Carro"),
-                new JogadorInicial("Carla", "Cachorro")), ModoDeFim.semLimite());
+                new JogadorInicial("Carla", "Cachorro")), new ModoSemLimite());
         SwingUtilities.invokeLater(() -> new JanelaDeExemplo(controlador).setVisible(true));
     }
 }

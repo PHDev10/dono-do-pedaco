@@ -8,10 +8,11 @@ Dinheiro é sempre `int`, em reais. Os enums `FaseDoTurno` e `TipoDeCasa` ficam 
 
 | Método | Quando |
 |---|---|
-| `iniciarPartida(List<JogadorInicial>, ModoDeFim)` | 2 a 6 jogadores, nomes únicos e não vazios. `ModoDeFim.semLimite()` ou `ModoDeFim.comLimite(rodadas)` |
+| `iniciarPartida(List<JogadorInicial>, ModoDeFim)` | 2 a 6 jogadores, nomes únicos e não vazios. `new ModoSemLimite()` ou `new ModoComLimite(rodadas)` (ambos implementam `ModoDeFim`) |
 | `lancarDados()` | fase `AGUARDANDO_DADOS` |
 | `comprarPropriedade()` / `recusarCompra()` | fase `AGUARDANDO_DECISAO_DE_COMPRA` |
-| `encerrarTurno()` | fase `AGUARDANDO_FIM_DO_TURNO` |
+| `encerrarTurno()` | fase `AGUARDANDO_FIM_DO_TURNO`. Se o jogador tirou dupla, ele volta a `AGUARDANDO_DADOS` (evento `jogadaExtra`) em vez de passar a vez |
+| `pagarFianca()` / `usarCartaDeSaida()` | fase `AGUARDANDO_DADOS` e jogador da vez preso; senão `IllegalStateException` (ou `ComandoForaDeFaseException` se a fase estiver errada) |
 
 Comando fora da fase lança `ComandoForaDeFaseException` (a mensagem diz o comando, a fase atual e a esperada).
 Qualquer comando ou consulta antes de `iniciarPartida` lança `IllegalStateException`.
@@ -24,7 +25,7 @@ Consultas: `jogadores()`, `casas()`, `jogadorDaVez()`, `faseAtual()`.
 |---|---|---|
 | `AGUARDANDO_DADOS` | Lançar | `AGUARDANDO_DECISAO_DE_COMPRA` se caiu em propriedade livre e tem saldo; senão `AGUARDANDO_FIM_DO_TURNO` |
 | `AGUARDANDO_DECISAO_DE_COMPRA` | Comprar, Recusar | `AGUARDANDO_FIM_DO_TURNO` |
-| `AGUARDANDO_FIM_DO_TURNO` | Encerrar turno | `AGUARDANDO_DADOS` (próximo jogador) |
+| `AGUARDANDO_FIM_DO_TURNO` | Encerrar turno | `AGUARDANDO_DADOS` (próximo jogador, ou o mesmo se tirou dupla) |
 | `FIM_DE_PARTIDA` | nenhum | ainda não é alcançada (vem em prompt futuro) |
 
 ## Eventos (`OuvinteDaPartida`, todos `default` vazios)
@@ -42,11 +43,15 @@ Registre com `adicionarOuvinte(...)`. Os eventos chegam durante o comando que os
 | `aluguelPago(pagador, dono, casa, valor)` | caiu em propriedade de outro |
 | `impostoPago(jogador, valor)` | caiu em casa de imposto |
 | `mudancaDeVez(novoJogadorDaVez)` | após `encerrarTurno()` |
+| `jogadorPreso(jogador, motivo)` | foi para a Prisão (casa, carta ou 3ª dupla) |
+| `jogadorLiberto(jogador, motivo)` | saiu da Prisão (dupla, fiança ou carta) |
+| `cartaSacada(jogador, texto)` | caiu em Sorte ou Revés; `texto` é a carta |
+| `jogadaExtra(jogador)` | tirou dupla e joga de novo |
 | `fimDePartida(vencedores)` | reservado (ainda não é disparado) |
 
 ## Visões
 
-- `JogadorVisao(nome, personagem, saldo, posicao, falido)`
+- `JogadorVisao(nome, personagem, saldo, posicao, falido, preso, cartasDeSaida)` (o construtor antigo de 5 campos continua existindo)
 - `CasaVisao(indice, nome, tipo, preco, dono, grupo)`: `preco` é 0 se a casa não se compra; `dono` é o nome do dono ou `null`; `grupo` é a cor do terreno (`""` nas demais). `grupo` foi acrescentado ao mínimo pedido para a UI poder colorir o tabuleiro.
 
 ## As 28 casas (índices fixos)
@@ -84,7 +89,25 @@ Perímetro de uma grade 8x8, sentido horário a partir do Início. Cantos: 0, 7,
 | 26 | ESTABELECIMENTO_COMERCIAL | Casa do Artesão | 200 | 25 × comerciais do dono |
 | 27 | TERRENO (Marrom) | Valentina | 80 | 6 |
 
-Prisão, Vá para a Prisão e Sorte ou Revés ainda não têm efeito (próximo prompt).
+A Prisão (7) é só visita para quem passa; quem é preso fica nessa casa.
+
+## Regras de prisão, duplas e cartas
+
+- **Ir para a Prisão** (casa 21, carta ou 3ª dupla seguida): o jogador vai para a casa 7 sem andar casa a casa e sem bônus de volta.
+- **Sair da Prisão**: tirar dupla (anda a soma, mas não joga de novo), `pagarFianca()` (R$ 50, antes de lançar) ou `usarCartaDeSaida()`. Na 3ª tentativa sem dupla paga R$ 50 e anda o valor lançado. Preso ainda recebe aluguel e é cobrado por cartas.
+- **Dupla**: o jogador joga de novo depois de resolver a casa e clicar em Encerrar turno. A 3ª dupla seguida vai direto para a Prisão, sem andar.
+- **Cartas** (14, baralho embaralhado; a usada vai para o fim): receber/pagar valor, avançar até uma casa (com bônus se passar pelo Início), voltar 3 casas, ir para a Prisão, Saída livre da Prisão (fica com o jogador até usar), pagar/receber de todos.
+
+## Mudanças desta versão
+
+1. **Quebra**: `ModoDeFim.semLimite()` e `ModoDeFim.comLimite(n)` foram removidos (eram `static`). Use `new ModoSemLimite()` e `new ModoComLimite(n)`.
+2. Novos comandos: `pagarFianca()` e `usarCartaDeSaida()`.
+3. `JogadorVisao` ganhou `preso` e `cartasDeSaida` no fim da lista; o construtor de 5 campos foi mantido.
+4. Novos eventos (todos `default`): `jogadorPreso`, `jogadorLiberto`, `cartaSacada`, `jogadaExtra`.
+5. `jogadorMovido` também é emitido quando alguém vai para a Prisão ou é movido por carta.
+6. Habilite "Pagar fiança" quando `faseAtual() == AGUARDANDO_DADOS` e `jogadorDaVez().preso()`; habilite "Usar carta" se além disso `cartasDeSaida() > 0`.
+7. Depois de uma dupla, o botão "Encerrar turno" continua sendo o que devolve os dados ao mesmo jogador: ouça `jogadaExtra` para avisar o usuário.
+8. `ControladorDaPartida` ganhou um construtor `(Dados, Embaralhador)` para testes; o uso normal não muda.
 
 ## Exemplo de uso
 
