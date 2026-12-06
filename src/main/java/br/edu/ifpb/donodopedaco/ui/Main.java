@@ -2,18 +2,36 @@ package br.edu.ifpb.donodopedaco.ui;
 
 import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
 import br.edu.ifpb.donodopedaco.controle.JogadorInicial;
+import br.edu.ifpb.donodopedaco.dominio.partida.ModoComLimite;
+import br.edu.ifpb.donodopedaco.dominio.partida.ModoDeFim;
 import br.edu.ifpb.donodopedaco.dominio.partida.ModoSemLimite;
 import java.util.List;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 public class Main {
 
     public static void main(String[] args) {
-        ControladorDaPartida controlador = new ControladorDaPartida();
-        controlador.iniciarPartida(List.of(
-                new JogadorInicial("Ana", "Chapéu"),
-                new JogadorInicial("Bruno", "Carro"),
-                new JogadorInicial("Carla", "Cachorro")), new ModoSemLimite());
-        SwingUtilities.invokeLater(() -> new JanelaDeExemplo(controlador).setVisible(true));
+        SwingUtilities.invokeLater(() -> {
+            ControladorDaPartida controlador = new ControladorDaPartida();
+            controlador.iniciarPartida(List.of(
+                    new JogadorInicial("Ana", "Chapéu"),
+                    new JogadorInicial("Bruno", "Carro"),
+                    new JogadorInicial("Carla", "Cachorro")), perguntarModoDeFim());
+            new JanelaDeExemplo(controlador).setVisible(true);
+        });
+    }
+
+    /** Campo simples: vazio = sem limite; um numero = limite de rodadas. */
+    private static ModoDeFim perguntarModoDeFim() {
+        String resposta = JOptionPane.showInputDialog(null,
+                "Limite de rodadas (deixe vazio para jogar sem limite):", "Dono do Pedaço",
+                JOptionPane.QUESTION_MESSAGE);
+        try {
+            int rodadas = Integer.parseInt(resposta.trim());
+            return rodadas > 0 ? new ModoComLimite(rodadas) : new ModoSemLimite();
+        } catch (NumberFormatException | NullPointerException semNumero) {
+            return new ModoSemLimite();
+        }
     }
 }

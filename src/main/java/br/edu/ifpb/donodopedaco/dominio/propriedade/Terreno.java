@@ -42,6 +42,11 @@ public class Terreno extends Propriedade {
     }
 
     @Override
+    public void zerarMelhorias() {
+        nivel = 0;
+    }
+
+    @Override
     void adicionarMelhoria() {
         nivel++;
     }

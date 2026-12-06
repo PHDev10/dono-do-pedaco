@@ -14,7 +14,6 @@ class CartaPagar extends Carta {
 
     @Override
     public void aplicar(Jogador jogador, ContextoDaJogada contexto) {
-        jogador.pagar(valor);
-        contexto.saldoAlterado(jogador);
+        contexto.pagarAoBanco(jogador, valor, () -> { });
     }
 }

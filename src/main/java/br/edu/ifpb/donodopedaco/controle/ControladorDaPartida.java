@@ -4,7 +4,9 @@ import br.edu.ifpb.donodopedaco.controle.observador.DifusorDeEventos;
 import br.edu.ifpb.donodopedaco.controle.observador.OuvinteDaPartida;
 import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ConversorDeVisoes;
+import br.edu.ifpb.donodopedaco.controle.visao.DividaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
 import br.edu.ifpb.donodopedaco.dominio.carta.Baralho;
 import br.edu.ifpb.donodopedaco.dominio.carta.CartasPadrao;
 import br.edu.ifpb.donodopedaco.dominio.carta.Embaralhador;
@@ -19,6 +21,7 @@ import br.edu.ifpb.donodopedaco.dominio.partida.Regras;
 import br.edu.ifpb.donodopedaco.dominio.tabuleiro.Tabuleiro;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -80,6 +83,16 @@ public class ControladorDaPartida {
         partidaIniciada().usarCartaDeSaida();
     }
 
+    /** So na fase AGUARDANDO_QUITACAO e se o saldo ja cobre a divida atual. */
+    public void quitarDivida() {
+        partidaIniciada().quitarDivida();
+    }
+
+    /** So na fase AGUARDANDO_QUITACAO: o jogador da vez perde tudo para o credor e sai da partida. */
+    public void declararFalencia() {
+        partidaIniciada().declararFalencia();
+    }
+
     public void construir(int indiceDaCasa) {
         partidaIniciada().construir(indiceDaCasa);
     }
@@ -131,6 +144,30 @@ public class ControladorDaPartida {
 
     public JogadorVisao jogadorDaVez() {
         return conversor.jogador(partidaIniciada().jogadorDaVez());
+    }
+
+    /** Divida atual do jogador da vez; vazio se nao houver. */
+    public Optional<DividaVisao> dividaPendente() {
+        return partidaIniciada().dividaPendente().map(conversor::divida);
+    }
+
+    /** Rodada em andamento (a partir de 1); depois do fim, quantas rodadas foram jogadas. */
+    public int rodadaAtual() {
+        return partidaIniciada().rodadaAtual();
+    }
+
+    /** Preenchido somente depois do fim da partida. */
+    public Optional<ResultadoDaPartida> resultado() {
+        return partidaIniciada().desfecho().map(conversor::resultado);
+    }
+
+    /** Saldo + preco das propriedades + custo das melhorias do jogador com esse nome. */
+    public int patrimonioDe(String nome) {
+        return partidaIniciada().jogadores().stream()
+                .filter(j -> j.nome().equals(nome))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Jogador desconhecido: " + nome))
+                .patrimonio();
     }
 
     public FaseDoTurno faseAtual() {

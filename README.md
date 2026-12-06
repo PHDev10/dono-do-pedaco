@@ -4,7 +4,7 @@ Jogo de tabuleiro digital inspirado no clássico Monopoly (Banco Imobiliário). 
 
 Projeto acadêmico da disciplina Padrões de Projeto de Software, do curso de Tecnologia em Sistemas para Internet (IFPB, Campus Guarabira). Não tem fins comerciais nem vínculo com os detentores das marcas Monopoly ou Banco Imobiliário.
 
-> **Status:** em desenvolvimento. As funcionalidades abaixo são o planejado para a primeira versão.
+> **Status:** em desenvolvimento. O domínio já cobre dívidas, falência e fim de partida; a interface completa está em construção.
 
 ## Funcionalidades planejadas
 
@@ -47,7 +47,7 @@ Pacote base `br.edu.ifpb.donodopedaco`:
 | Pacote | Conteúdo |
 |---|---|
 | `controle` | `ControladorDaPartida` (única porta de entrada da interface) e `JogadorInicial` |
-| `controle.visao` | Visões imutáveis de jogadores e casas |
+| `controle.visao` | Visões imutáveis de jogadores, casas, dívidas e resultado da partida |
 | `controle.observador` | Ouvintes (Observer) e difusão de eventos |
 | `dominio.dados` | Dados, resultado do lançamento e controle de duplas |
 | `dominio.jogador` | Jogador, estados livre/preso e regras de prisão |
@@ -55,7 +55,8 @@ Pacote base `br.edu.ifpb.donodopedaco`:
 | `dominio.propriedade` | Terrenos, comerciais, empresas, grupos de cor e gestão de patrimônio |
 | `dominio.aluguel` | Políticas de aluguel (Strategy) |
 | `dominio.carta` | Cartas de Sorte ou Revés e baralho |
-| `dominio.partida` | Partida, fases do turno, modos de fim, eventos do domínio e exceções |
+| `dominio.divida` | Dívidas pendentes, fila de dívidas e falência |
+| `dominio.partida` | Partida, fases do turno, modos de fim, desfecho, eventos do domínio e exceções |
 | `ui` | Interface Swing (única parte que usa Swing) |
 
 O domínio não depende de `controle` nem de `ui`, e `controle` não depende de `ui`.

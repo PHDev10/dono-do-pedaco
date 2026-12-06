@@ -15,7 +15,8 @@ class CartaReceberDeTodos extends Carta {
     @Override
     public void aplicar(Jogador jogador, ContextoDaJogada contexto) {
         for (Jogador outro : contexto.outrosJogadores(jogador)) {
-            outro.pagarA(jogador, valorPorJogador);
+            // Quem nao tem o valor inteiro paga o que tem: dinheiro nunca e criado nem fica negativo.
+            outro.pagarA(jogador, Math.min(valorPorJogador, outro.saldo()));
             contexto.saldoAlterado(outro);
         }
         contexto.saldoAlterado(jogador);

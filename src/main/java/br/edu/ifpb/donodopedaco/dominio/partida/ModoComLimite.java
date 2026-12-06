@@ -1,6 +1,10 @@
 package br.edu.ifpb.donodopedaco.dominio.partida;
 
-/** A partida termina apos N rodadas; vence o maior patrimonio. */
+import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
+import java.util.List;
+import java.util.Optional;
+
+/** A partida termina apos N rodadas completas; vence o maior patrimonio (empate = varios vencedores). */
 public record ModoComLimite(int limiteDeRodadas) implements ModoDeFim {
 
     public ModoComLimite {
@@ -12,5 +16,23 @@ public record ModoComLimite(int limiteDeRodadas) implements ModoDeFim {
     @Override
     public boolean temLimite() {
         return true;
+    }
+
+    @Override
+    public Optional<DesfechoDaPartida> avaliar(SituacaoDaPartida situacao) {
+        return porSobrevivente(situacao).or(() -> porLimite(situacao));
+    }
+
+    private Optional<DesfechoDaPartida> porLimite(SituacaoDaPartida situacao) {
+        if (situacao.rodadasCompletas() < limiteDeRodadas) {
+            return Optional.empty();
+        }
+        List<Jogador> solventes = situacao.solventes();
+        int maior = solventes.stream().mapToInt(Jogador::patrimonio).max().orElse(0);
+        List<Jogador> vencedores = solventes.stream().filter(j -> j.patrimonio() == maior).toList();
+        String motivo = "Limite de " + limiteDeRodadas + " rodadas atingido"
+                + (vencedores.size() > 1 ? " (empate no patrimonio)" : "");
+        return Optional.of(new DesfechoDaPartida(motivo, vencedores, situacao.jogadores(),
+                situacao.rodadasJogadas()));
     }
 }

@@ -3,7 +3,7 @@ package br.edu.ifpb.donodopedaco.dominio.partida;
 import br.edu.ifpb.donodopedaco.dominio.dados.ResultadoDosDados;
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
-import java.util.List;
+import java.util.Optional;
 
 /** Eventos emitidos pelo dominio. O controle os traduz para o Observer exposto a interface. */
 public interface EventosDaPartida {
@@ -59,6 +59,15 @@ public interface EventosDaPartida {
     default void propriedadeVendidaAoBanco(Jogador jogador, Propriedade propriedade, int valor) {
     }
 
-    default void fimDePartida(List<Jogador> vencedores) {
+    default void dividaPendente(Jogador devedor, Optional<Jogador> credor, int valor) {
+    }
+
+    default void dividaQuitada(Jogador devedor, int valor) {
+    }
+
+    default void jogadorFalido(Jogador jogador, Optional<Jogador> credor) {
+    }
+
+    default void fimDePartida(DesfechoDaPartida desfecho) {
     }
 }

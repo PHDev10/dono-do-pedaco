@@ -13,6 +13,7 @@ public class ContextoFalso implements ContextoDaJogada {
     public int impostoPago = -1;
     public String motivoDaPrisao;
     public String cartaSacada;
+    public int dividaCriada = -1;
 
     public ContextoFalso(int soma) {
         this.soma = soma;
@@ -36,6 +37,26 @@ public class ContextoFalso implements ContextoDaJogada {
     @Override
     public void impostoPago(Jogador jogador, int valor) {
         impostoPago = valor;
+    }
+
+    @Override
+    public void pagarAoJogador(Jogador devedor, Jogador credor, int valor, Runnable aoPagar) {
+        if (devedor.podePagar(valor)) {
+            devedor.pagarA(credor, valor);
+            aoPagar.run();
+        } else {
+            dividaCriada = valor;
+        }
+    }
+
+    @Override
+    public void pagarAoBanco(Jogador devedor, int valor, Runnable aoPagar) {
+        if (devedor.podePagar(valor)) {
+            devedor.pagar(valor);
+            aoPagar.run();
+        } else {
+            dividaCriada = valor;
+        }
     }
 
     @Override
