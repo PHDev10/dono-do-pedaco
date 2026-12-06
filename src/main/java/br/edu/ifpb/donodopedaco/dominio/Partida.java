@@ -13,6 +13,7 @@ public class Partida {
     private final EventosDaPartida eventos;
     private final RegrasDaPrisao prisao;
     private final DuplasDoTurno duplas = new DuplasDoTurno();
+    private final GestaoDePatrimonio patrimonio;
 
     private int indiceDaVez;
     private FaseDoTurno fase = FaseDoTurno.AGUARDANDO_DADOS;
@@ -28,6 +29,7 @@ public class Partida {
         this.modoDeFim = modoDeFim;
         this.eventos = eventos;
         this.prisao = new RegrasDaPrisao(tabuleiro, eventos);
+        this.patrimonio = new GestaoDePatrimonio(tabuleiro, eventos);
     }
 
     public void lancarDados() {
@@ -102,6 +104,37 @@ public class Partida {
         eventos.mudancaDeVez(jogadorDaVez());
     }
 
+    public void construir(int indiceDaCasa) {
+        exigirFaseDeGestao("construir");
+        patrimonio.construir(jogadorDaVez(), indiceDaCasa);
+    }
+
+    public void venderMelhoria(int indiceDaCasa) {
+        exigirFaseDeGestao("venderMelhoria");
+        patrimonio.venderMelhoria(jogadorDaVez(), indiceDaCasa);
+    }
+
+    public void venderAoBanco(int indiceDaCasa) {
+        exigirFaseDeGestao("venderAoBanco");
+        patrimonio.venderAoBanco(jogadorDaVez(), indiceDaCasa);
+    }
+
+    public boolean podeConstruir(int indiceDaCasa) {
+        return emFaseDeGestao() && patrimonio.podeConstruir(jogadorDaVez(), indiceDaCasa);
+    }
+
+    public boolean podeVenderMelhoria(int indiceDaCasa) {
+        return emFaseDeGestao() && patrimonio.podeVenderMelhoria(jogadorDaVez(), indiceDaCasa);
+    }
+
+    public boolean podeVenderAoBanco(int indiceDaCasa) {
+        return emFaseDeGestao() && patrimonio.podeVenderAoBanco(jogadorDaVez(), indiceDaCasa);
+    }
+
+    public int valorDeVendaAoBanco(int indiceDaCasa) {
+        return patrimonio.valorDeVendaAoBanco(jogadorDaVez(), indiceDaCasa);
+    }
+
     public Jogador jogadorDaVez() {
         return jogadores.get(indiceDaVez);
     }
@@ -131,6 +164,19 @@ public class Partida {
             eventos.saldoAlterado(jogador);
         }
         tabuleiro.casaEm(jogador.posicao()).aoParar(jogador, contexto);
+    }
+
+    /** Gestao de patrimonio so e permitida antes de lancar os dados ou depois de resolver a jogada. */
+    private boolean emFaseDeGestao() {
+        return fase == FaseDoTurno.AGUARDANDO_DADOS || fase == FaseDoTurno.AGUARDANDO_FIM_DO_TURNO;
+    }
+
+    private void exigirFaseDeGestao(String acao) {
+        if (!emFaseDeGestao()) {
+            throw new AcaoNaoPermitidaException("A acao '" + acao + "' so e permitida nas fases "
+                    + FaseDoTurno.AGUARDANDO_DADOS + " e " + FaseDoTurno.AGUARDANDO_FIM_DO_TURNO
+                    + " (fase atual: " + fase + ")");
+        }
     }
 
     private void exigirFase(String comando, FaseDoTurno esperada) {

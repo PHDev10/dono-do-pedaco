@@ -75,6 +75,35 @@ public class ControladorDaPartida {
         partidaIniciada().usarCartaDeSaida();
     }
 
+    public void construir(int indiceDaCasa) {
+        partidaIniciada().construir(indiceDaCasa);
+    }
+
+    public void venderMelhoria(int indiceDaCasa) {
+        partidaIniciada().venderMelhoria(indiceDaCasa);
+    }
+
+    public void venderAoBanco(int indiceDaCasa) {
+        partidaIniciada().venderAoBanco(indiceDaCasa);
+    }
+
+    public boolean podeConstruir(int indiceDaCasa) {
+        return partidaIniciada().podeConstruir(indiceDaCasa);
+    }
+
+    public boolean podeVenderMelhoria(int indiceDaCasa) {
+        return partidaIniciada().podeVenderMelhoria(indiceDaCasa);
+    }
+
+    public boolean podeVenderAoBanco(int indiceDaCasa) {
+        return partidaIniciada().podeVenderAoBanco(indiceDaCasa);
+    }
+
+    /** Quanto o banco paga pela casa, se ela for do jogador da vez; 0 caso contrario. */
+    public int valorDeVendaAoBanco(int indiceDaCasa) {
+        return partidaIniciada().valorDeVendaAoBanco(indiceDaCasa);
+    }
+
     public void comprarPropriedade() {
         partidaIniciada().comprarPropriedade();
     }

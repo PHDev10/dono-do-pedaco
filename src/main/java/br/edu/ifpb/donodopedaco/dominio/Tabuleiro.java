@@ -2,6 +2,7 @@ package br.edu.ifpb.donodopedaco.dominio;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 /** Cria as 28 casas (Creator) e responde por indice. Veja docs/CONTRATO.md para a tabela. */
 public class Tabuleiro {
@@ -17,35 +18,46 @@ public class Tabuleiro {
 
     public Tabuleiro(Baralho baralho) {
         this.baralho = baralho;
+        GrupoDeTerrenos marrom = new GrupoDeTerrenos("Marrom", 50);
+        GrupoDeTerrenos azulClaro = new GrupoDeTerrenos("Azul-claro", 50);
+        GrupoDeTerrenos rosa = new GrupoDeTerrenos("Rosa", 100);
+        GrupoDeTerrenos laranja = new GrupoDeTerrenos("Laranja", 100);
         this.casas = List.of(
                 new CasaInicio(0, "Início"),
-                new Terreno(1, "Alto do Mateus", "Marrom", 60, 4),
-                new Terreno(2, "Mandacaru", "Marrom", 60, 4),
+                terreno(marrom, 1, "Alto do Mateus", 60, 4, 10, 30, 90, 160, 250),
+                terreno(marrom, 2, "Mandacaru", 60, 4, 20, 60, 180, 320, 450),
                 new CasaSorteOuReves(3, "Sorte ou Revés", baralho),
                 empresa(4, "Companhia de Água do Brejo"),
                 new EstabelecimentoComercial(5, "Feira Central de Guarabira", 200, 25),
-                new Terreno(6, "Cristo Redentor", "Azul-claro", 100, 8),
+                terreno(azulClaro, 6, "Cristo Redentor", 100, 8, 30, 90, 270, 400, 550),
                 new CasaPrisao(7, "Prisão (visita)"),
-                new Terreno(8, "Mangabeira", "Azul-claro", 100, 8),
+                terreno(azulClaro, 8, "Mangabeira", 100, 8, 30, 90, 270, 400, 550),
                 new CasaImposto(9, "Imposto de Renda", 200),
-                new Terreno(10, "Bancários", "Azul-claro", 120, 10),
+                terreno(azulClaro, 10, "Bancários", 120, 10, 40, 100, 300, 450, 600),
                 empresa(11, "Energia do Sertão"),
                 new CasaSorteOuReves(12, "Sorte ou Revés", baralho),
-                new Terreno(13, "Manaíra", "Rosa", 160, 12),
+                terreno(rosa, 13, "Manaíra", 160, 12, 55, 170, 515, 715, 855),
                 new CasaDescanso(14, "Descanso"),
-                new Terreno(15, "Tambaú", "Rosa", 160, 12),
+                terreno(rosa, 15, "Tambaú", 160, 12, 55, 170, 515, 715, 855),
                 new EstabelecimentoComercial(16, "Mercado Central de Campina Grande", 200, 25),
-                new Terreno(17, "Cabo Branco", "Rosa", 180, 14),
+                terreno(rosa, 17, "Cabo Branco", 180, 14, 70, 205, 565, 790, 1015),
                 empresa(18, "Telefonia do Cariri"),
                 new CasaSorteOuReves(19, "Sorte ou Revés", baralho),
-                new Terreno(20, "Praia do Jacaré", "Laranja", 220, 18),
+                terreno(laranja, 20, "Praia do Jacaré", 220, 18, 85, 245, 670, 915, 1160),
                 new CasaVaParaPrisao(21, "Vá para a Prisão"),
-                new Terreno(22, "Praia de Intermares", "Laranja", 220, 18),
+                terreno(laranja, 22, "Praia de Intermares", 220, 18, 85, 245, 670, 915, 1160),
                 new EstabelecimentoComercial(23, "Mangabeira Shopping", 200, 25),
-                new Terreno(24, "Praia de Tambaba", "Laranja", 240, 20),
+                terreno(laranja, 24, "Praia de Tambaba", 240, 20, 95, 265, 720, 960, 1200),
                 new CasaImposto(25, "Taxa de Luxo", 100),
                 new EstabelecimentoComercial(26, "Casa do Artesão", 200, 25),
-                new Terreno(27, "Valentina", "Marrom", 80, 6));
+                terreno(marrom, 27, "Valentina", 80, 6, 25, 80, 240, 425, 600));
+    }
+
+    private Terreno terreno(GrupoDeTerrenos grupo, int indice, String nome, int preco, int aluguelBase,
+                            int... alugueisComMelhorias) {
+        Terreno terreno = new Terreno(indice, nome, grupo, preco, aluguelBase, alugueisComMelhorias);
+        grupo.adicionar(terreno);
+        return terreno;
     }
 
     private Empresa empresa(int indice, String nome) {
@@ -65,6 +77,11 @@ public class Tabuleiro {
 
     public Baralho baralho() {
         return baralho;
+    }
+
+    /** A casa como propriedade, ou vazio se a casa nao puder ser comprada. */
+    public Optional<Propriedade> propriedadeEm(int indice) {
+        return casaEm(indice) instanceof Propriedade propriedade ? Optional.of(propriedade) : Optional.empty();
     }
 
     public int tamanho() {

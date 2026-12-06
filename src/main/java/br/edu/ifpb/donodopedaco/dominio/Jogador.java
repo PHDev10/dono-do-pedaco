@@ -58,6 +58,10 @@ public class Jogador {
         propriedades.add(propriedade);
     }
 
+    public void removerPropriedade(Propriedade propriedade) {
+        propriedades.remove(propriedade);
+    }
+
     public long quantidadeDe(Class<? extends Propriedade> tipo) {
         return propriedades.stream().filter(p -> p.getClass() == tipo).count();
     }

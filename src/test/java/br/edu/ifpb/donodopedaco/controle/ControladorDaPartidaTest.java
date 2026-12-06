@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import br.edu.ifpb.donodopedaco.dominio.AcaoNaoPermitidaException;
 import br.edu.ifpb.donodopedaco.dominio.ComandoForaDeFaseException;
 import br.edu.ifpb.donodopedaco.dominio.DadosDeterministicos;
 import br.edu.ifpb.donodopedaco.dominio.FaseDoTurno;
@@ -223,5 +224,39 @@ class ControladorDaPartidaTest {
         ControladorDaPartida c = controladorComTresDuplas(); // fase AGUARDANDO_FIM_DO_TURNO
         assertThrows(ComandoForaDeFaseException.class, c::pagarFianca);
         assertThrows(ComandoForaDeFaseException.class, c::usarCartaDeSaida);
+    }
+
+    @Test
+    void venderAoBancoPeloControladorAtualizaVisaoEAvisaOuvinte() {
+        ControladorDaPartida c = iniciar(1, 3); // Ana cai na casa 4 (R$ 150)
+        c.adicionarOuvinte(new OuvinteDaPartida() {
+            @Override
+            public void propriedadeVendidaAoBanco(JogadorVisao jogador, CasaVisao casa, int valor) {
+                eventos.add("banco:" + jogador.nome() + ":" + casa.nome() + ":" + valor);
+            }
+        });
+        c.lancarDados();
+        assertEquals(false, c.podeVenderAoBanco(4)); // durante a decisao de compra nada vale
+        assertThrows(AcaoNaoPermitidaException.class, () -> c.venderAoBanco(4));
+        c.comprarPropriedade();
+        assertTrue(c.podeVenderAoBanco(4));
+        assertEquals(75, c.valorDeVendaAoBanco(4));
+        assertEquals(false, c.podeConstruir(4));
+        assertThrows(AcaoNaoPermitidaException.class, () -> c.construir(4));
+        c.venderAoBanco(4);
+        assertEquals(1425, c.jogadores().get(0).saldo());
+        assertEquals(null, c.casas().get(4).dono());
+        assertTrue(eventos.contains("banco:Ana:Companhia de Água do Brejo:75"));
+    }
+
+    @Test
+    void casaVisaoTrazNivelECustoDeMelhoria() {
+        ControladorDaPartida c = iniciar();
+        assertEquals(50, c.casas().get(1).custoDeMelhoria());
+        assertEquals(100, c.casas().get(13).custoDeMelhoria());
+        assertEquals(0, c.casas().get(1).nivelDeMelhoria());
+        assertEquals(0, c.casas().get(4).custoDeMelhoria());
+        CasaVisao antiga = new CasaVisao(1, "x", TipoDeCasa.TERRENO, 60, null, "Marrom");
+        assertEquals(0, antiga.nivelDeMelhoria());
     }
 }

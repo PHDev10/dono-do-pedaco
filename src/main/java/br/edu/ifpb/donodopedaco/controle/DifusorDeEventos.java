@@ -122,6 +122,27 @@ public class DifusorDeEventos implements EventosDaPartida {
     }
 
     @Override
+    public void melhoriaConstruida(Jogador jogador, Propriedade propriedade, int nivel) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        CasaVisao casa = conversor.casa(propriedade);
+        notificar(o -> o.melhoriaConstruida(visao, casa, nivel));
+    }
+
+    @Override
+    public void melhoriaVendida(Jogador jogador, Propriedade propriedade, int nivel) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        CasaVisao casa = conversor.casa(propriedade);
+        notificar(o -> o.melhoriaVendida(visao, casa, nivel));
+    }
+
+    @Override
+    public void propriedadeVendidaAoBanco(Jogador jogador, Propriedade propriedade, int valor) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        CasaVisao casa = conversor.casa(propriedade);
+        notificar(o -> o.propriedadeVendidaAoBanco(visao, casa, valor));
+    }
+
+    @Override
     public void fimDePartida(List<Jogador> vencedores) {
         List<JogadorVisao> visoes = vencedores.stream().map(conversor::jogador).toList();
         notificar(o -> o.fimDePartida(visoes));
