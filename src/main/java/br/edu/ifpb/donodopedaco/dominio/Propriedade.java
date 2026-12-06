@@ -41,6 +41,58 @@ public abstract class Propriedade extends Casa {
         jogador.adicionarPropriedade(this);
     }
 
+    // --- melhorias e venda: por padrao a propriedade nao aceita melhorias; Terreno sobrescreve ---
+
+    public Optional<GrupoDeTerrenos> grupoDeTerrenos() {
+        return Optional.empty();
+    }
+
+    public int nivelDeMelhoria() {
+        return 0;
+    }
+
+    public int custoDeMelhoria() {
+        return 0;
+    }
+
+    public void adicionarMelhoria() {
+        throw new IllegalStateException("Esta propriedade nao aceita melhorias");
+    }
+
+    public void removerMelhoria() {
+        throw new IllegalStateException("Esta propriedade nao tem melhorias");
+    }
+
+    public Optional<String> impedimentoParaConstruir(Jogador jogador) {
+        return Optional.of("Somente terrenos aceitam melhorias");
+    }
+
+    public Optional<String> impedimentoParaVenderMelhoria(Jogador jogador) {
+        return Optional.of("Somente terrenos tem melhorias");
+    }
+
+    public Optional<String> impedimentoParaVenderAoBanco(Jogador jogador) {
+        return impedimentoDeDono(jogador);
+    }
+
+    /** O banco paga metade do preco de compra. */
+    public int valorDeVendaAoBanco() {
+        return preco / 2;
+    }
+
+    /** A propriedade fica sem dono e volta a ser comprável. */
+    public void devolverAoBanco() {
+        dono.removerPropriedade(this);
+        dono = null;
+    }
+
+    protected Optional<String> impedimentoDeDono(Jogador jogador) {
+        if (dono != jogador) {
+            return Optional.of(nome() + " nao pertence a " + jogador.nome());
+        }
+        return Optional.empty();
+    }
+
     public int aluguel(int somaDosDados) {
         return politica.calcular(this, somaDosDados);
     }

@@ -47,6 +47,15 @@ public interface OuvinteDaPartida {
     default void jogadaExtra(JogadorVisao jogador) {
     }
 
+    default void melhoriaConstruida(JogadorVisao jogador, CasaVisao casa, int nivel) {
+    }
+
+    default void melhoriaVendida(JogadorVisao jogador, CasaVisao casa, int nivel) {
+    }
+
+    default void propriedadeVendidaAoBanco(JogadorVisao jogador, CasaVisao casa, int valor) {
+    }
+
     default void fimDePartida(List<JogadorVisao> vencedores) {
     }
 }

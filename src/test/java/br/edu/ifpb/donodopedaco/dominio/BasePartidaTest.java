@@ -59,6 +59,21 @@ abstract class BasePartidaTest {
         }
 
         @Override
+        public void melhoriaConstruida(Jogador jogador, Propriedade propriedade, int nivel) {
+            eventos.add("construida:" + jogador.nome() + ":" + propriedade.nome() + ":" + nivel);
+        }
+
+        @Override
+        public void melhoriaVendida(Jogador jogador, Propriedade propriedade, int nivel) {
+            eventos.add("melhoriaVendida:" + jogador.nome() + ":" + propriedade.nome() + ":" + nivel);
+        }
+
+        @Override
+        public void propriedadeVendidaAoBanco(Jogador jogador, Propriedade propriedade, int valor) {
+            eventos.add("banco:" + jogador.nome() + ":" + propriedade.nome() + ":" + valor);
+        }
+
+        @Override
         public void voltaCompleta(Jogador jogador, int bonus) {
             eventos.add("volta:" + jogador.nome() + ":" + bonus);
         }

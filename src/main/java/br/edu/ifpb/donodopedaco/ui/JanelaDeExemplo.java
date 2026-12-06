@@ -30,6 +30,10 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
     private final JButton encerrar = new JButton("Encerrar turno");
     private final JButton fianca = new JButton("Pagar fiança");
     private final JButton cartaDeSaida = new JButton("Usar carta");
+    private final JButton construir = new JButton("Construir");
+    private final JButton venderMelhoria = new JButton("Vender melhoria");
+    private final JButton venderAoBanco = new JButton("Vender ao banco");
+    private final JList<String> listaDeCasas = new JList<>(modeloDeCasas);
 
     public JanelaDeExemplo(ControladorDaPartida controlador) {
         super("Dono do Pedaço - exemplo");
@@ -44,13 +48,16 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
     }
 
     private void montarTela() {
-        JPanel botoes = new JPanel(new GridLayout(2, 3, 4, 4));
+        JPanel botoes = new JPanel(new GridLayout(3, 3, 4, 4));
         botoes.add(lancar);
         botoes.add(comprar);
         botoes.add(recusar);
         botoes.add(encerrar);
         botoes.add(fianca);
         botoes.add(cartaDeSaida);
+        botoes.add(construir);
+        botoes.add(venderMelhoria);
+        botoes.add(venderAoBanco);
 
         JPanel direita = new JPanel(new BorderLayout());
         direita.add(rotuloDaVez, BorderLayout.NORTH);
@@ -58,7 +65,7 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         direita.add(botoes, BorderLayout.SOUTH);
 
         registro.setEditable(false);
-        add(new JScrollPane(new JList<>(modeloDeCasas)), BorderLayout.WEST);
+        add(new JScrollPane(listaDeCasas), BorderLayout.WEST);
         add(direita, BorderLayout.CENTER);
         add(new JScrollPane(registro), BorderLayout.SOUTH);
     }
@@ -70,6 +77,10 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         encerrar.addActionListener(e -> executar(controlador::encerrarTurno));
         fianca.addActionListener(e -> executar(controlador::pagarFianca));
         cartaDeSaida.addActionListener(e -> executar(controlador::usarCartaDeSaida));
+        construir.addActionListener(e -> executar(() -> controlador.construir(casaSelecionada())));
+        venderMelhoria.addActionListener(e -> executar(() -> controlador.venderMelhoria(casaSelecionada())));
+        venderAoBanco.addActionListener(e -> executar(() -> controlador.venderAoBanco(casaSelecionada())));
+        listaDeCasas.addListSelectionListener(e -> atualizarBotoesDePatrimonio());
     }
 
     private void executar(Runnable comando) {
@@ -81,13 +92,30 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         atualizar();
     }
 
+    private int casaSelecionada() {
+        return listaDeCasas.getSelectedIndex();
+    }
+
+    private void atualizarBotoesDePatrimonio() {
+        int casa = casaSelecionada();
+        boolean selecionada = casa >= 0;
+        construir.setEnabled(selecionada && controlador.podeConstruir(casa));
+        venderMelhoria.setEnabled(selecionada && controlador.podeVenderMelhoria(casa));
+        venderAoBanco.setEnabled(selecionada && controlador.podeVenderAoBanco(casa));
+        venderAoBanco.setText(selecionada && controlador.podeVenderAoBanco(casa)
+                ? "Vender ao banco (R$ " + controlador.valorDeVendaAoBanco(casa) + ")" : "Vender ao banco");
+    }
+
     private void atualizar() {
+        int selecionada = casaSelecionada();
         modeloDeCasas.clear();
         for (CasaVisao casa : controlador.casas()) {
             String dono = casa.dono() == null ? "" : " (dono: " + casa.dono() + ")";
             String preco = casa.preco() > 0 ? " R$ " + casa.preco() : "";
-            modeloDeCasas.addElement(casa.indice() + " - " + casa.nome() + " [" + casa.tipo() + "]" + preco + dono);
+            modeloDeCasas.addElement(casa.indice() + " - " + casa.nome() + " [" + casa.tipo() + "]" + preco + dono
+                    + (casa.nivelDeMelhoria() > 0 ? " [nível " + casa.nivelDeMelhoria() + "]" : ""));
         }
+        listaDeCasas.setSelectedIndex(selecionada);
         modeloDeJogadores.clear();
         for (JogadorVisao j : controlador.jogadores()) {
             modeloDeJogadores.addElement(j.nome() + " (" + j.personagem() + ") R$ " + j.saldo()
@@ -104,6 +132,7 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         boolean podeSair = fase == FaseDoTurno.AGUARDANDO_DADOS && daVez.preso();
         fianca.setEnabled(podeSair);
         cartaDeSaida.setEnabled(podeSair && daVez.cartasDeSaida() > 0);
+        atualizarBotoesDePatrimonio();
     }
 
     private void registrar(String texto) {
@@ -168,6 +197,21 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
     @Override
     public void jogadaExtra(JogadorVisao jogador) {
         registrar(jogador.nome() + " tirou dupla e joga de novo");
+    }
+
+    @Override
+    public void melhoriaConstruida(JogadorVisao jogador, CasaVisao casa, int nivel) {
+        registrar(jogador.nome() + " construiu em " + casa.nome() + " (nível " + nivel + ")");
+    }
+
+    @Override
+    public void melhoriaVendida(JogadorVisao jogador, CasaVisao casa, int nivel) {
+        registrar(jogador.nome() + " vendeu melhoria de " + casa.nome() + " (nível " + nivel + ")");
+    }
+
+    @Override
+    public void propriedadeVendidaAoBanco(JogadorVisao jogador, CasaVisao casa, int valor) {
+        registrar(jogador.nome() + " vendeu " + casa.nome() + " ao banco por R$ " + valor);
     }
 
     @Override

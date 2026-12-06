@@ -47,6 +47,15 @@ public interface EventosDaPartida {
     default void jogadaExtra(Jogador jogador) {
     }
 
+    default void melhoriaConstruida(Jogador jogador, Propriedade propriedade, int nivel) {
+    }
+
+    default void melhoriaVendida(Jogador jogador, Propriedade propriedade, int nivel) {
+    }
+
+    default void propriedadeVendidaAoBanco(Jogador jogador, Propriedade propriedade, int valor) {
+    }
+
     default void fimDePartida(List<Jogador> vencedores) {
     }
 }

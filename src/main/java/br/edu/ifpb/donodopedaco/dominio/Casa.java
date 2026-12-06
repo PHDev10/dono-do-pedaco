@@ -34,6 +34,16 @@ public abstract class Casa {
         return Optional.empty();
     }
 
+    /** Nivel de melhoria (0 a 5); 0 nas casas que nao tem melhorias. */
+    public int nivelDeMelhoria() {
+        return 0;
+    }
+
+    /** Custo de construir uma melhoria; 0 nas casas que nao aceitam. */
+    public int custoDeMelhoria() {
+        return 0;
+    }
+
     /** Grupo de cor para terrenos; vazio nas demais casas. */
     public String grupo() {
         return "";

@@ -14,6 +14,7 @@ public class ConversorDeVisoes {
 
     public CasaVisao casa(Casa casa) {
         return new CasaVisao(casa.indice(), casa.nome(), casa.tipo(), casa.preco(),
-                casa.dono().map(Jogador::nome).orElse(null), casa.grupo());
+                casa.dono().map(Jogador::nome).orElse(null), casa.grupo(),
+                casa.nivelDeMelhoria(), casa.custoDeMelhoria());
     }
 }

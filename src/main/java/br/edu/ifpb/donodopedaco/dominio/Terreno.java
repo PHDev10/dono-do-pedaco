@@ -1,11 +1,15 @@
 package br.edu.ifpb.donodopedaco.dominio;
 
+import java.util.Optional;
+
 public class Terreno extends Propriedade {
 
-    private final String grupo;
+    private final GrupoDeTerrenos grupo;
+    private int nivel;
 
-    public Terreno(int indice, String nome, String grupo, int preco, int aluguelBase) {
-        super(indice, nome, preco, new AluguelFixo(aluguelBase));
+    public Terreno(int indice, String nome, GrupoDeTerrenos grupo, int preco, int aluguelBase,
+                   int... alugueisComMelhorias) {
+        super(indice, nome, preco, new AluguelDeTerreno(aluguelBase, alugueisComMelhorias));
         this.grupo = grupo;
     }
 
@@ -16,6 +20,79 @@ public class Terreno extends Propriedade {
 
     @Override
     public String grupo() {
-        return grupo;
+        return grupo.nome();
+    }
+
+    @Override
+    public Optional<GrupoDeTerrenos> grupoDeTerrenos() {
+        return Optional.of(grupo);
+    }
+
+    @Override
+    public int nivelDeMelhoria() {
+        return nivel;
+    }
+
+    @Override
+    public int custoDeMelhoria() {
+        return grupo.custoDeMelhoria();
+    }
+
+    @Override
+    public void adicionarMelhoria() {
+        nivel++;
+    }
+
+    @Override
+    public void removerMelhoria() {
+        nivel--;
+    }
+
+    @Override
+    public Optional<String> impedimentoParaConstruir(Jogador jogador) {
+        Optional<String> dono = impedimentoDeDono(jogador);
+        if (dono.isPresent()) {
+            return dono;
+        }
+        if (!grupo.completoPor(jogador)) {
+            return Optional.of("Voce precisa ter todo o grupo " + grupo.nome() + " para construir");
+        }
+        if (nivel >= AluguelDeTerreno.NIVEIS_DE_MELHORIA) {
+            return Optional.of(nome() + " ja tem hotel");
+        }
+        if (nivel > grupo.menorNivel()) {
+            return Optional.of("Construcao uniforme: construa antes nos outros terrenos do grupo " + grupo.nome());
+        }
+        if (!jogador.podePagar(custoDeMelhoria())) {
+            return Optional.of("Saldo insuficiente para construir (custo R$ " + custoDeMelhoria() + ")");
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<String> impedimentoParaVenderMelhoria(Jogador jogador) {
+        Optional<String> dono = impedimentoDeDono(jogador);
+        if (dono.isPresent()) {
+            return dono;
+        }
+        if (nivel == 0) {
+            return Optional.of(nome() + " nao tem melhorias");
+        }
+        if (nivel < grupo.maiorNivel()) {
+            return Optional.of("Venda uniforme: venda antes no terreno de maior nivel do grupo " + grupo.nome());
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<String> impedimentoParaVenderAoBanco(Jogador jogador) {
+        Optional<String> dono = impedimentoDeDono(jogador);
+        if (dono.isPresent()) {
+            return dono;
+        }
+        if (grupo.temMelhorias()) {
+            return Optional.of("Venda antes as melhorias do grupo " + grupo.nome());
+        }
+        return Optional.empty();
     }
 }

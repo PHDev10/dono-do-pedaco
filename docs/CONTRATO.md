@@ -11,6 +11,7 @@ Dinheiro é sempre `int`, em reais. Os enums `FaseDoTurno` e `TipoDeCasa` ficam 
 | `iniciarPartida(List<JogadorInicial>, ModoDeFim)` | 2 a 6 jogadores, nomes únicos e não vazios. `new ModoSemLimite()` ou `new ModoComLimite(rodadas)` (ambos implementam `ModoDeFim`) |
 | `lancarDados()` | fase `AGUARDANDO_DADOS` |
 | `comprarPropriedade()` / `recusarCompra()` | fase `AGUARDANDO_DECISAO_DE_COMPRA` |
+| `construir(indice)` / `venderMelhoria(indice)` / `venderAoBanco(indice)` | só o jogador da vez, nas fases `AGUARDANDO_DADOS` e `AGUARDANDO_FIM_DO_TURNO`. Recusa lança `AcaoNaoPermitidaException` com o motivo na mensagem |
 | `encerrarTurno()` | fase `AGUARDANDO_FIM_DO_TURNO`. Se o jogador tirou dupla, ele volta a `AGUARDANDO_DADOS` (evento `jogadaExtra`) em vez de passar a vez |
 | `pagarFianca()` / `usarCartaDeSaida()` | fase `AGUARDANDO_DADOS` e jogador da vez preso; senão `IllegalStateException` (ou `ComandoForaDeFaseException` se a fase estiver errada) |
 
@@ -18,6 +19,8 @@ Comando fora da fase lança `ComandoForaDeFaseException` (a mensagem diz o coman
 Qualquer comando ou consulta antes de `iniciarPartida` lança `IllegalStateException`.
 
 Consultas: `jogadores()`, `casas()`, `jogadorDaVez()`, `faseAtual()`.
+
+Consultas de patrimônio (nunca lançam por regra; devolvem `false`/`0`): `podeConstruir(indice)`, `podeVenderMelhoria(indice)`, `podeVenderAoBanco(indice)` e `valorDeVendaAoBanco(indice)` (0 se a casa não é do jogador da vez). Todas valem para o jogador da vez e retornam `false` fora das fases `AGUARDANDO_DADOS` e `AGUARDANDO_FIM_DO_TURNO`.
 
 ## Fases do turno
 
@@ -47,12 +50,14 @@ Registre com `adicionarOuvinte(...)`. Os eventos chegam durante o comando que os
 | `jogadorLiberto(jogador, motivo)` | saiu da Prisão (dupla, fiança ou carta) |
 | `cartaSacada(jogador, texto)` | caiu em Sorte ou Revés; `texto` é a carta |
 | `jogadaExtra(jogador)` | tirou dupla e joga de novo |
+| `melhoriaConstruida(jogador, casa, nivel)` / `melhoriaVendida(jogador, casa, nivel)` | `nivel` é o novo nível do terreno (0 a 5; 5 = hotel) |
+| `propriedadeVendidaAoBanco(jogador, casa, valor)` | venda ao banco concluída |
 | `fimDePartida(vencedores)` | reservado (ainda não é disparado) |
 
 ## Visões
 
 - `JogadorVisao(nome, personagem, saldo, posicao, falido, preso, cartasDeSaida)` (o construtor antigo de 5 campos continua existindo)
-- `CasaVisao(indice, nome, tipo, preco, dono, grupo)`: `preco` é 0 se a casa não se compra; `dono` é o nome do dono ou `null`; `grupo` é a cor do terreno (`""` nas demais). `grupo` foi acrescentado ao mínimo pedido para a UI poder colorir o tabuleiro.
+- `CasaVisao(indice, nome, tipo, preco, dono, grupo, nivelDeMelhoria, custoDeMelhoria)` (o construtor antigo de 6 campos continua existindo; `nivelDeMelhoria` vai de 0 a 5 e `custoDeMelhoria` é 0 fora dos terrenos): `preco` é 0 se a casa não se compra; `dono` é o nome do dono ou `null`; `grupo` é a cor do terreno (`""` nas demais). `grupo` foi acrescentado ao mínimo pedido para a UI poder colorir o tabuleiro.
 
 ## As 28 casas (índices fixos)
 
@@ -98,16 +103,43 @@ A Prisão (7) é só visita para quem passa; quem é preso fica nessa casa.
 - **Dupla**: o jogador joga de novo depois de resolver a casa e clicar em Encerrar turno. A 3ª dupla seguida vai direto para a Prisão, sem andar.
 - **Cartas** (14, baralho embaralhado; a usada vai para o fim): receber/pagar valor, avançar até uma casa (com bônus se passar pelo Início), voltar 3 casas, ir para a Prisão, Saída livre da Prisão (fica com o jogador até usar), pagar/receber de todos.
 
+## Melhorias, aluguel de terreno e venda ao banco
+
+- **Grupo completo**: com os 3 terrenos do grupo, o aluguel base dobra, desde que nenhum terreno do grupo tenha melhorias.
+- **Níveis**: 0 (sem melhoria), 1 a 4 casas e 5 = hotel. Com melhoria, vale a tabela do terreno (abaixo); os demais terrenos do grupo, ainda sem melhoria, voltam ao aluguel base.
+- **Construir**: só em terreno, com grupo completo, saldo suficiente, abaixo do hotel e de forma uniforme (só no terreno de menor nível do grupo). Paga o custo do grupo.
+- **Vender melhoria**: devolve metade do custo, sempre do terreno de maior nível do grupo.
+- **Vender ao banco**: qualquer propriedade sua; devolve metade do preço; no caso de terreno, só se nenhum terreno do grupo tem melhorias. A propriedade volta a ficar sem dono e comprável.
+
+Custo de cada melhoria: Marrom e Azul-claro R$ 50; Rosa e Laranja R$ 100. Tabelas por nível (clássicas do Monopoly, escaladas para o nosso preço e arredondadas para múltiplos de 5):
+
+| # | Terreno | Preço | Base | 1 casa | 2 casas | 3 casas | 4 casas | Hotel |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Alto do Mateus | 60 | 4 | 10 | 30 | 90 | 160 | 250 |
+| 2 | Mandacaru | 60 | 4 | 20 | 60 | 180 | 320 | 450 |
+| 27 | Valentina | 80 | 6 | 25 | 80 | 240 | 425 | 600 |
+| 6 | Cristo Redentor | 100 | 8 | 30 | 90 | 270 | 400 | 550 |
+| 8 | Mangabeira | 100 | 8 | 30 | 90 | 270 | 400 | 550 |
+| 10 | Bancários | 120 | 10 | 40 | 100 | 300 | 450 | 600 |
+| 13 | Manaíra | 160 | 12 | 55 | 170 | 515 | 715 | 855 |
+| 15 | Tambaú | 160 | 12 | 55 | 170 | 515 | 715 | 855 |
+| 17 | Cabo Branco | 180 | 14 | 70 | 205 | 565 | 790 | 1015 |
+| 20 | Praia do Jacaré | 220 | 18 | 85 | 245 | 670 | 915 | 1160 |
+| 22 | Praia de Intermares | 220 | 18 | 85 | 245 | 670 | 915 | 1160 |
+| 24 | Praia de Tambaba | 240 | 20 | 95 | 265 | 720 | 960 | 1200 |
+
+Comerciais e empresas não aceitam melhorias e seu aluguel não mudou; podem ser vendidos ao banco (metade do preço).
+
 ## Mudanças desta versão
 
-1. **Quebra**: `ModoDeFim.semLimite()` e `ModoDeFim.comLimite(n)` foram removidos (eram `static`). Use `new ModoSemLimite()` e `new ModoComLimite(n)`.
-2. Novos comandos: `pagarFianca()` e `usarCartaDeSaida()`.
-3. `JogadorVisao` ganhou `preso` e `cartasDeSaida` no fim da lista; o construtor de 5 campos foi mantido.
-4. Novos eventos (todos `default`): `jogadorPreso`, `jogadorLiberto`, `cartaSacada`, `jogadaExtra`.
-5. `jogadorMovido` também é emitido quando alguém vai para a Prisão ou é movido por carta.
-6. Habilite "Pagar fiança" quando `faseAtual() == AGUARDANDO_DADOS` e `jogadorDaVez().preso()`; habilite "Usar carta" se além disso `cartasDeSaida() > 0`.
-7. Depois de uma dupla, o botão "Encerrar turno" continua sendo o que devolve os dados ao mesmo jogador: ouça `jogadaExtra` para avisar o usuário.
-8. `ControladorDaPartida` ganhou um construtor `(Dados, Embaralhador)` para testes; o uso normal não muda.
+Tudo é aditivo; nada do que já existia mudou.
+
+1. Novos comandos: `construir(i)`, `venderMelhoria(i)`, `venderAoBanco(i)`.
+2. Novas consultas para habilitar botões: `podeConstruir(i)`, `podeVenderMelhoria(i)`, `podeVenderAoBanco(i)`, `valorDeVendaAoBanco(i)`.
+3. `CasaVisao` ganhou `nivelDeMelhoria` e `custoDeMelhoria` no fim; o construtor antigo foi mantido.
+4. Novos eventos (default): `melhoriaConstruida`, `melhoriaVendida`, `propriedadeVendidaAoBanco`. Cada um vem acompanhado de `saldoAlterado`.
+5. Ações recusadas lançam `AcaoNaoPermitidaException` (mensagem pronta para exibir); fase errada também usa essa exceção.
+6. Versões anteriores (resumo): prisão, duplas e cartas (`pagarFianca`, `usarCartaDeSaida`, eventos `jogadorPreso`/`jogadorLiberto`/`cartaSacada`/`jogadaExtra`) e `ModoSemLimite`/`ModoComLimite` no lugar dos antigos métodos estáticos.
 
 ## Exemplo de uso
 
