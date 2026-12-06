@@ -14,10 +14,9 @@ class CartaPagarATodos extends Carta {
 
     @Override
     public void aplicar(Jogador jogador, ContextoDaJogada contexto) {
+        // Uma divida por credor, na ordem dos jogadores; a fila garante que sao tratadas uma de cada vez.
         for (Jogador outro : contexto.outrosJogadores(jogador)) {
-            jogador.pagarA(outro, valorPorJogador);
-            contexto.saldoAlterado(outro);
+            contexto.pagarAoJogador(jogador, outro, valorPorJogador, () -> { });
         }
-        contexto.saldoAlterado(jogador);
     }
 }

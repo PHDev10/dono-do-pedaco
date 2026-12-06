@@ -27,8 +27,8 @@ public abstract class Propriedade extends Casa {
             }
         } else if (dono != jogador) {
             int valor = aluguel(contexto.somaDosDados());
-            jogador.pagarA(dono, valor);
-            contexto.aluguelPago(jogador, dono, this, valor);
+            Jogador credor = dono;
+            contexto.pagarAoJogador(jogador, credor, valor, () -> contexto.aluguelPago(jogador, credor, this, valor));
         }
     }
 
@@ -85,9 +85,24 @@ public abstract class Propriedade extends Casa {
     }
 
     /** A propriedade fica sem dono e volta a ser comprável. */
-    void devolverAoBanco() {
+    public void devolverAoBanco() {
         dono.removerPropriedade(this);
         dono = null;
+    }
+
+    public void transferirPara(Jogador novoDono) {
+        dono.removerPropriedade(this);
+        dono = novoDono;
+        novoDono.adicionarPropriedade(this);
+    }
+
+    /** Remove as melhorias sem pagar nada (falencia). Propriedades sem melhorias nao fazem nada. */
+    public void zerarMelhorias() {
+    }
+
+    /** Quanto a propriedade vale no patrimonio do dono: preco de compra mais as melhorias construidas. */
+    public int valorPatrimonial() {
+        return preco + nivelDeMelhoria() * custoDeMelhoria();
     }
 
     protected Optional<String> impedimentoDeDono(Jogador jogador) {

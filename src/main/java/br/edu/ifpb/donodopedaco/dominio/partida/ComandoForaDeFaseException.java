@@ -6,4 +6,8 @@ public class ComandoForaDeFaseException extends IllegalStateException {
         super("Comando '" + comando + "' nao permitido na fase " + faseAtual
                 + " (fase esperada: " + faseEsperada + ")");
     }
+
+    ComandoForaDeFaseException(String comando, FaseDoTurno faseAtual) {
+        super("Comando '" + comando + "' nao permitido na fase " + faseAtual);
+    }
 }

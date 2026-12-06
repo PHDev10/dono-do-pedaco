@@ -18,6 +18,7 @@ public class Jogador {
     private int saldo;
     private int posicao;
     private boolean falido;
+    private int rodadaDaFalencia;
 
     public Jogador(String nome, String personagem, int saldoInicial) {
         this.nome = nome;
@@ -42,9 +43,12 @@ public class Jogador {
         saldo += valor;
     }
 
-    /** Debita sem checar saldo: o tratamento de divida/falencia fica para um prompt futuro. */
+    /** Nunca deixa o saldo negativo: quem nao pode pagar contrai uma divida (GestaoDeDividas). */
     public void pagar(int valor) {
         exigirValorNaoNegativo(valor);
+        if (valor > saldo) {
+            throw new IllegalStateException(nome + " nao tem saldo para pagar R$ " + valor);
+        }
         saldo -= valor;
     }
 
@@ -115,8 +119,31 @@ public class Jogador {
         return cartasDeSaida.size();
     }
 
-    void declararFalido() {
+    public void declararFalido(int rodada) {
         falido = true;
+        rodadaDaFalencia = rodada;
+    }
+
+    /** Falencia: o saldo sai do jogador (quem recebe e decidido por quem chama). */
+    public int entregarSaldo() {
+        int entregue = saldo;
+        saldo = 0;
+        return entregue;
+    }
+
+    public List<Carta> entregarCartasDeSaida() {
+        List<Carta> entregues = List.copyOf(cartasDeSaida);
+        cartasDeSaida.clear();
+        return entregues;
+    }
+
+    /** Saldo + preco de compra das propriedades + custo das melhorias construidas. */
+    public int patrimonio() {
+        return saldo + propriedades.stream().mapToInt(Propriedade::valorPatrimonial).sum();
+    }
+
+    public int rodadaDaFalencia() {
+        return rodadaDaFalencia;
     }
 
     public String nome() {

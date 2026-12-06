@@ -23,9 +23,8 @@ class EstadoPreso implements EstadoDoJogador {
         }
         tentativasFalhas++;
         if (tentativasFalhas >= TENTATIVAS_ATE_FIANCA_OBRIGATORIA) {
-            jogador.pagar(FIANCA);
-            saida.saldoAlterado(jogador);
-            saida.liberar(jogador, "Pagou a fianca obrigatoria de R$ " + FIANCA + " na terceira tentativa");
+            saida.cobrarFiancaObrigatoria(jogador, FIANCA);
+            saida.liberar(jogador, "Fianca obrigatoria de R$ " + FIANCA + " na terceira tentativa");
             return true;
         }
         return false;

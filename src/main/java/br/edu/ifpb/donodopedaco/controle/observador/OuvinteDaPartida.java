@@ -2,6 +2,7 @@ package br.edu.ifpb.donodopedaco.controle.observador;
 
 import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
 import java.util.List;
 
 /** Observer: a interface implementa apenas os eventos que lhe interessam. */
@@ -58,6 +59,21 @@ public interface OuvinteDaPartida {
     default void propriedadeVendidaAoBanco(JogadorVisao jogador, CasaVisao casa, int valor) {
     }
 
+    /** credor e o nome do jogador ou "Banco". */
+    default void dividaPendente(JogadorVisao devedor, String credor, int valor) {
+    }
+
+    default void dividaQuitada(JogadorVisao devedor, int valor) {
+    }
+
+    /** credor e quem ficou com os bens do falido: nome do jogador ou "Banco". */
+    default void jogadorFalido(JogadorVisao jogador, String credor) {
+    }
+
+    /** Versao resumida, mantida por compatibilidade; disparada junto com a versao com resultado. */
     default void fimDePartida(List<JogadorVisao> vencedores) {
+    }
+
+    default void fimDePartida(ResultadoDaPartida resultado) {
     }
 }

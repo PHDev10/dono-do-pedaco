@@ -10,26 +10,42 @@ import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
 import br.edu.ifpb.donodopedaco.dominio.tabuleiro.Tabuleiro;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-/** Monta uma Partida de Ana e Bruno com dados e baralho deterministicos e registra os eventos. */
+/** Monta uma Partida de Ana e Bruno (e Carla, se pedido) com dados e baralho deterministicos. */
 public abstract class BasePartidaTest {
 
     protected final List<String> eventos = new ArrayList<>();
     protected Jogador ana;
     protected Jogador bruno;
+    protected Jogador carla;
     protected Tabuleiro tabuleiro;
     protected Partida partida;
 
     protected void iniciar(List<Carta> cartas, int... dados) {
-        ana = new Jogador("Ana", "Chapeu", 1500);
-        bruno = new Jogador("Bruno", "Carro", 1500);
-        tabuleiro = new Tabuleiro(new Baralho(cartas, new SemEmbaralhar()));
-        partida = new Partida(List.of(ana, bruno), tabuleiro, new DadosDeterministicos(dados),
-                new Regras(1500, 200), new ModoSemLimite(), new Registro());
+        montar(new ModoSemLimite(), 2, cartas, dados);
     }
 
     protected void iniciar(int... dados) {
         iniciar(List.of(new CartaReceber("neutra", 1)), dados);
+    }
+
+    protected void iniciarEmTres(List<Carta> cartas, int... dados) {
+        montar(new ModoSemLimite(), 3, cartas, dados);
+    }
+
+    protected void iniciarComModo(ModoDeFim modo, int quantidade, int... dados) {
+        montar(modo, quantidade, List.of(new CartaReceber("neutra", 1)), dados);
+    }
+
+    private void montar(ModoDeFim modo, int quantidade, List<Carta> cartas, int[] dados) {
+        ana = new Jogador("Ana", "Chapeu", 1500);
+        bruno = new Jogador("Bruno", "Carro", 1500);
+        carla = new Jogador("Carla", "Cao", 1500);
+        List<Jogador> jogadores = quantidade == 3 ? List.of(ana, bruno, carla) : List.of(ana, bruno);
+        tabuleiro = new Tabuleiro(new Baralho(cartas, new SemEmbaralhar()));
+        partida = new Partida(jogadores, tabuleiro, new DadosDeterministicos(dados),
+                new Regras(1500, 200), modo, new Registro());
     }
 
     /** Resolve a casa onde o jogador parou (recusa compra) e encerra o turno. */
@@ -38,6 +54,15 @@ public abstract class BasePartidaTest {
             partida.recusarCompra();
         }
         partida.encerrarTurno();
+    }
+
+    /** Deixa o jogador com exatamente esse saldo (so para montar cenarios). */
+    protected void ficarComSaldo(Jogador jogador, int saldo) {
+        jogador.pagar(jogador.saldo() - saldo);
+    }
+
+    protected Propriedade propriedadeEm(int indice) {
+        return tabuleiro.propriedadeEm(indice).orElseThrow();
     }
 
     protected boolean houveEvento(String prefixo) {
@@ -84,6 +109,36 @@ public abstract class BasePartidaTest {
         @Override
         public void voltaCompleta(Jogador jogador, int bonus) {
             eventos.add("volta:" + jogador.nome() + ":" + bonus);
+        }
+
+        @Override
+        public void aluguelPago(Jogador pagador, Jogador dono, Propriedade propriedade, int valor) {
+            eventos.add("aluguel:" + pagador.nome() + ">" + dono.nome() + ":" + valor);
+        }
+
+        @Override
+        public void impostoPago(Jogador jogador, int valor) {
+            eventos.add("imposto:" + jogador.nome() + ":" + valor);
+        }
+
+        @Override
+        public void dividaPendente(Jogador devedor, Optional<Jogador> credor, int valor) {
+            eventos.add("divida:" + devedor.nome() + ">" + credor.map(Jogador::nome).orElse("Banco") + ":" + valor);
+        }
+
+        @Override
+        public void dividaQuitada(Jogador devedor, int valor) {
+            eventos.add("quitada:" + devedor.nome() + ":" + valor);
+        }
+
+        @Override
+        public void jogadorFalido(Jogador jogador, Optional<Jogador> credor) {
+            eventos.add("falido:" + jogador.nome() + ">" + credor.map(Jogador::nome).orElse("Banco"));
+        }
+
+        @Override
+        public void fimDePartida(DesfechoDaPartida desfecho) {
+            eventos.add("fim:" + desfecho.motivo());
         }
 
         @Override

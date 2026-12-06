@@ -3,14 +3,19 @@ package br.edu.ifpb.donodopedaco.ui;
 import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
 import br.edu.ifpb.donodopedaco.controle.observador.OuvinteDaPartida;
 import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.DividaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
+import br.edu.ifpb.donodopedaco.controle.visao.ResumoDoJogador;
 import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import java.util.Optional;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -33,6 +38,9 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
     private final JButton construir = new JButton("Construir");
     private final JButton venderMelhoria = new JButton("Vender melhoria");
     private final JButton venderAoBanco = new JButton("Vender ao banco");
+    private final JButton quitar = new JButton("Quitar dívida");
+    private final JButton falencia = new JButton("Declarar falência");
+    private final JLabel rotuloDeDivida = new JLabel();
     private final JList<String> listaDeCasas = new JList<>(modeloDeCasas);
 
     public JanelaDeExemplo(ControladorDaPartida controlador) {
@@ -48,7 +56,7 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
     }
 
     private void montarTela() {
-        JPanel botoes = new JPanel(new GridLayout(3, 3, 4, 4));
+        JPanel botoes = new JPanel(new GridLayout(4, 3, 4, 4));
         botoes.add(lancar);
         botoes.add(comprar);
         botoes.add(recusar);
@@ -58,9 +66,14 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         botoes.add(construir);
         botoes.add(venderMelhoria);
         botoes.add(venderAoBanco);
+        botoes.add(quitar);
+        botoes.add(falencia);
 
         JPanel direita = new JPanel(new BorderLayout());
-        direita.add(rotuloDaVez, BorderLayout.NORTH);
+        JPanel topo = new JPanel(new GridLayout(2, 1));
+        topo.add(rotuloDaVez);
+        topo.add(rotuloDeDivida);
+        direita.add(topo, BorderLayout.NORTH);
         direita.add(new JScrollPane(new JList<>(modeloDeJogadores)), BorderLayout.CENTER);
         direita.add(botoes, BorderLayout.SOUTH);
 
@@ -80,6 +93,8 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         construir.addActionListener(e -> executar(() -> controlador.construir(casaSelecionada())));
         venderMelhoria.addActionListener(e -> executar(() -> controlador.venderMelhoria(casaSelecionada())));
         venderAoBanco.addActionListener(e -> executar(() -> controlador.venderAoBanco(casaSelecionada())));
+        quitar.addActionListener(e -> executar(controlador::quitarDivida));
+        falencia.addActionListener(e -> executar(controlador::declararFalencia));
         listaDeCasas.addListSelectionListener(e -> atualizarBotoesDePatrimonio());
     }
 
@@ -123,7 +138,8 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
                     + (j.cartasDeSaida() > 0 ? " [carta de saída x" + j.cartasDeSaida() + "]" : ""));
         }
         FaseDoTurno fase = controlador.faseAtual();
-        rotuloDaVez.setText("Vez de " + controlador.jogadorDaVez().nome() + " - fase " + fase);
+        rotuloDaVez.setText("Rodada " + controlador.rodadaAtual() + " - vez de "
+                + controlador.jogadorDaVez().nome() + " - fase " + fase);
         lancar.setEnabled(fase == FaseDoTurno.AGUARDANDO_DADOS);
         comprar.setEnabled(fase == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA);
         recusar.setEnabled(fase == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA);
@@ -132,6 +148,12 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         boolean podeSair = fase == FaseDoTurno.AGUARDANDO_DADOS && daVez.preso();
         fianca.setEnabled(podeSair);
         cartaDeSaida.setEnabled(podeSair && daVez.cartasDeSaida() > 0);
+        Optional<DividaVisao> divida = controlador.dividaPendente();
+        rotuloDeDivida.setText(divida.map(d -> "Dívida: " + d.devedor() + " deve R$ " + d.valor() + " a " + d.credor())
+                .orElse("Sem dívidas pendentes"));
+        quitar.setEnabled(fase == FaseDoTurno.AGUARDANDO_QUITACAO && divida.isPresent()
+                && daVez.saldo() >= divida.get().valor());
+        falencia.setEnabled(fase == FaseDoTurno.AGUARDANDO_QUITACAO);
         atualizarBotoesDePatrimonio();
     }
 
@@ -212,6 +234,36 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
     @Override
     public void propriedadeVendidaAoBanco(JogadorVisao jogador, CasaVisao casa, int valor) {
         registrar(jogador.nome() + " vendeu " + casa.nome() + " ao banco por R$ " + valor);
+    }
+
+    @Override
+    public void dividaPendente(JogadorVisao devedor, String credor, int valor) {
+        registrar(devedor.nome() + " não tem saldo e deve R$ " + valor + " a " + credor);
+    }
+
+    @Override
+    public void dividaQuitada(JogadorVisao devedor, int valor) {
+        registrar(devedor.nome() + " quitou R$ " + valor);
+    }
+
+    @Override
+    public void jogadorFalido(JogadorVisao jogador, String credor) {
+        registrar(jogador.nome() + " faliu; seus bens foram para " + credor);
+    }
+
+    @Override
+    public void fimDePartida(ResultadoDaPartida resultado) {
+        StringBuilder texto = new StringBuilder("FIM DE PARTIDA: " + resultado.motivo()
+                + "\n" + "Vencedor(es): " + String.join(", ", resultado.vencedores())
+                + "\n" + "Rodadas jogadas: " + resultado.rodadasJogadas());
+        for (ResumoDoJogador r : resultado.resumos()) {
+            texto.append("\n").append(r.nome()).append(" (").append(r.personagem()).append("): saldo R$ ")
+                    .append(r.saldoFinal()).append(", patrimônio R$ ").append(r.patrimonio())
+                    .append(", ").append(r.propriedades()).append(" propriedades")
+                    .append(r.falido() ? ", faliu na rodada " + r.rodadaDaFalencia() : "");
+        }
+        registrar(texto.toString());
+        JOptionPane.showMessageDialog(this, texto.toString(), "Resultado", JOptionPane.INFORMATION_MESSAGE);
     }
 
     @Override

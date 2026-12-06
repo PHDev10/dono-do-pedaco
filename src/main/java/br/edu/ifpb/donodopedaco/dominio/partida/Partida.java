@@ -3,12 +3,16 @@ package br.edu.ifpb.donodopedaco.dominio.partida;
 import br.edu.ifpb.donodopedaco.dominio.dados.Dados;
 import br.edu.ifpb.donodopedaco.dominio.dados.DuplasDoTurno;
 import br.edu.ifpb.donodopedaco.dominio.dados.ResultadoDosDados;
+import br.edu.ifpb.donodopedaco.dominio.divida.Divida;
+import br.edu.ifpb.donodopedaco.dominio.divida.GestaoDeDividas;
+import br.edu.ifpb.donodopedaco.dominio.divida.ProcessoDeFalencia;
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
 import br.edu.ifpb.donodopedaco.dominio.jogador.RegrasDaPrisao;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.GestaoDePatrimonio;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
 import br.edu.ifpb.donodopedaco.dominio.tabuleiro.Tabuleiro;
 import java.util.List;
+import java.util.Optional;
 
 /** Maquina de estados do turno: aplica a jogada, encadeia as casas e emite eventos. */
 public class Partida {
@@ -19,14 +23,17 @@ public class Partida {
     private final Regras regras;
     private final ModoDeFim modoDeFim;
     private final EventosDaPartida eventos;
-    private final RegrasDaPrisao prisao;
+    private final OrdemDosTurnos ordem;
     private final DuplasDoTurno duplas = new DuplasDoTurno();
+    private final GestaoDeDividas dividas;
+    private final RegrasDaPrisao prisao;
     private final GestaoDePatrimonio patrimonio;
+    private final ProcessoDeFalencia falencia;
 
-    private int indiceDaVez;
     private FaseDoTurno fase = FaseDoTurno.AGUARDANDO_DADOS;
     private Propriedade ofertaPendente;
     private boolean jogadaExtraPendente;
+    private DesfechoDaPartida desfecho;
 
     public Partida(List<Jogador> jogadores, Tabuleiro tabuleiro, Dados dados, Regras regras,
                    ModoDeFim modoDeFim, EventosDaPartida eventos) {
@@ -36,8 +43,11 @@ public class Partida {
         this.regras = regras;
         this.modoDeFim = modoDeFim;
         this.eventos = eventos;
-        this.prisao = new RegrasDaPrisao(tabuleiro, eventos);
+        this.ordem = new OrdemDosTurnos(this.jogadores);
+        this.dividas = new GestaoDeDividas(eventos);
+        this.prisao = new RegrasDaPrisao(tabuleiro, eventos, dividas);
         this.patrimonio = new GestaoDePatrimonio(tabuleiro, eventos);
+        this.falencia = new ProcessoDeFalencia(dividas, tabuleiro.baralho(), eventos);
     }
 
     public void lancarDados() {
@@ -59,13 +69,7 @@ public class Partida {
         }
         // Quem saiu da prisao por dupla nao joga de novo; quem foi preso nesta jogada tambem nao.
         jogadaExtraPendente = !estavaPreso && resultado.dupla() && !jogador.preso();
-
-        if (ofertaPendente == null) {
-            fase = FaseDoTurno.AGUARDANDO_FIM_DO_TURNO;
-        } else {
-            fase = FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA;
-            eventos.ofertaDeCompra(jogador, ofertaPendente);
-        }
+        definirFaseAposResolucao();
     }
 
     public void pagarFianca() {
@@ -97,46 +101,59 @@ public class Partida {
         eventos.compraRecusada(jogadorDaVez(), propriedade);
     }
 
+    public void quitarDivida() {
+        exigirFase("quitarDivida", FaseDoTurno.AGUARDANDO_QUITACAO);
+        dividas.quitarAtual();
+        definirFaseAposResolucao();
+    }
+
+    /** Unica forma de falir: com uma divida que o jogador nao consegue pagar. O turno acaba na hora. */
+    public void declararFalencia() {
+        exigirFase("declararFalencia", FaseDoTurno.AGUARDANDO_QUITACAO);
+        falencia.declarar(jogadorDaVez(), ordem.rodadaAtual());
+        ofertaPendente = null;
+        jogadaExtraPendente = false;
+        if (!partidaTerminou(true)) {
+            passarAVez();
+        }
+    }
+
     public void encerrarTurno() {
         exigirFase("encerrarTurno", FaseDoTurno.AGUARDANDO_FIM_DO_TURNO);
-        fase = FaseDoTurno.AGUARDANDO_DADOS;
         if (jogadaExtraPendente) {
             jogadaExtraPendente = false;
+            fase = FaseDoTurno.AGUARDANDO_DADOS;
             eventos.jogadaExtra(jogadorDaVez());
             return;
         }
-        duplas.zerar();
-        do {
-            indiceDaVez = (indiceDaVez + 1) % jogadores.size();
-        } while (jogadorDaVez().falido());
-        eventos.mudancaDeVez(jogadorDaVez());
+        passarAVez();
     }
 
     public void construir(int indiceDaCasa) {
-        exigirFaseDeGestao("construir");
+        exigirFaseDeGestao("construir", false);
         patrimonio.construir(jogadorDaVez(), indiceDaCasa);
     }
 
     public void venderMelhoria(int indiceDaCasa) {
-        exigirFaseDeGestao("venderMelhoria");
+        exigirFaseDeGestao("venderMelhoria", true);
         patrimonio.venderMelhoria(jogadorDaVez(), indiceDaCasa);
     }
 
     public void venderAoBanco(int indiceDaCasa) {
-        exigirFaseDeGestao("venderAoBanco");
+        exigirFaseDeGestao("venderAoBanco", true);
         patrimonio.venderAoBanco(jogadorDaVez(), indiceDaCasa);
     }
 
     public boolean podeConstruir(int indiceDaCasa) {
-        return emFaseDeGestao() && patrimonio.podeConstruir(jogadorDaVez(), indiceDaCasa);
+        return emFaseDeGestao(false) && patrimonio.podeConstruir(jogadorDaVez(), indiceDaCasa);
     }
 
     public boolean podeVenderMelhoria(int indiceDaCasa) {
-        return emFaseDeGestao() && patrimonio.podeVenderMelhoria(jogadorDaVez(), indiceDaCasa);
+        return emFaseDeGestao(true) && patrimonio.podeVenderMelhoria(jogadorDaVez(), indiceDaCasa);
     }
 
     public boolean podeVenderAoBanco(int indiceDaCasa) {
-        return emFaseDeGestao() && patrimonio.podeVenderAoBanco(jogadorDaVez(), indiceDaCasa);
+        return emFaseDeGestao(true) && patrimonio.podeVenderAoBanco(jogadorDaVez(), indiceDaCasa);
     }
 
     public int valorDeVendaAoBanco(int indiceDaCasa) {
@@ -144,11 +161,25 @@ public class Partida {
     }
 
     public Jogador jogadorDaVez() {
-        return jogadores.get(indiceDaVez);
+        return ordem.atual();
     }
 
     public FaseDoTurno fase() {
         return fase;
+    }
+
+    public Optional<Divida> dividaPendente() {
+        return dividas.pendente();
+    }
+
+    /** Rodada em andamento; depois do fim, a quantidade de rodadas jogadas. */
+    public int rodadaAtual() {
+        return desfecho != null ? desfecho.rodadasJogadas() : ordem.rodadaAtual();
+    }
+
+    /** Vazio enquanto a partida nao terminou. */
+    public Optional<DesfechoDaPartida> desfecho() {
+        return Optional.ofNullable(desfecho);
     }
 
     public List<Jogador> jogadores() {
@@ -163,6 +194,41 @@ public class Partida {
         return modoDeFim;
     }
 
+    /** Depois que a casa foi resolvida: ha divida a quitar, compra a decidir ou so resta encerrar o turno. */
+    private void definirFaseAposResolucao() {
+        if (dividas.haPendencia()) {
+            fase = FaseDoTurno.AGUARDANDO_QUITACAO;
+        } else if (ofertaPendente != null) {
+            fase = FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA;
+            eventos.ofertaDeCompra(jogadorDaVez(), ofertaPendente);
+        } else {
+            fase = FaseDoTurno.AGUARDANDO_FIM_DO_TURNO;
+        }
+    }
+
+    private void passarAVez() {
+        duplas.zerar();
+        boolean rodadaFechada = ordem.avancar();
+        if (partidaTerminou(!rodadaFechada)) {
+            return;
+        }
+        fase = FaseDoTurno.AGUARDANDO_DADOS;
+        eventos.mudancaDeVez(jogadorDaVez());
+    }
+
+    /** O modo de fim decide (polimorfismo); a Partida so aplica o resultado. */
+    private boolean partidaTerminou(boolean rodadaEmAndamento) {
+        Optional<DesfechoDaPartida> fim = modoDeFim.avaliar(
+                new SituacaoDaPartida(jogadores, ordem.rodadasCompletas(), rodadaEmAndamento));
+        fim.ifPresent(d -> {
+            desfecho = d;
+            fase = FaseDoTurno.FIM_DE_PARTIDA;
+            ofertaPendente = null;
+            eventos.fimDePartida(d);
+        });
+        return fim.isPresent();
+    }
+
     /** Depois de qualquer deslocamento: avisa, paga o bonus de volta e aplica a casa de chegada. */
     private void chegarEm(Jogador jogador, int origem, boolean voltaCompleta, ContextoDaJogada contexto) {
         eventos.jogadorMovido(jogador, origem, jogador.posicao());
@@ -174,16 +240,19 @@ public class Partida {
         tabuleiro.casaEm(jogador.posicao()).aoParar(jogador, contexto);
     }
 
-    /** Gestao de patrimonio so e permitida antes de lancar os dados ou depois de resolver a jogada. */
-    private boolean emFaseDeGestao() {
-        return fase == FaseDoTurno.AGUARDANDO_DADOS || fase == FaseDoTurno.AGUARDANDO_FIM_DO_TURNO;
+    private boolean emFaseDeGestao(boolean permiteQuitacao) {
+        return fase == FaseDoTurno.AGUARDANDO_DADOS || fase == FaseDoTurno.AGUARDANDO_FIM_DO_TURNO
+                || (permiteQuitacao && fase == FaseDoTurno.AGUARDANDO_QUITACAO);
     }
 
-    private void exigirFaseDeGestao(String acao) {
-        if (!emFaseDeGestao()) {
-            throw new AcaoNaoPermitidaException("A acao '" + acao + "' so e permitida nas fases "
-                    + FaseDoTurno.AGUARDANDO_DADOS + " e " + FaseDoTurno.AGUARDANDO_FIM_DO_TURNO
-                    + " (fase atual: " + fase + ")");
+    private void exigirFaseDeGestao(String acao, boolean permiteQuitacao) {
+        if (fase == FaseDoTurno.FIM_DE_PARTIDA) {
+            throw new ComandoForaDeFaseException(acao, fase);
+        }
+        if (!emFaseDeGestao(permiteQuitacao)) {
+            throw new AcaoNaoPermitidaException("A acao '" + acao + "' nao e permitida na fase " + fase
+                    + " (so em " + FaseDoTurno.AGUARDANDO_DADOS + ", " + FaseDoTurno.AGUARDANDO_FIM_DO_TURNO
+                    + (permiteQuitacao ? " e " + FaseDoTurno.AGUARDANDO_QUITACAO : "") + ")");
         }
     }
 
@@ -215,14 +284,21 @@ public class Partida {
         @Override
         public void aluguelPago(Jogador pagador, Jogador dono, Propriedade propriedade, int valor) {
             eventos.aluguelPago(pagador, dono, propriedade, valor);
-            eventos.saldoAlterado(pagador);
-            eventos.saldoAlterado(dono);
         }
 
         @Override
         public void impostoPago(Jogador jogador, int valor) {
             eventos.impostoPago(jogador, valor);
-            eventos.saldoAlterado(jogador);
+        }
+
+        @Override
+        public void pagarAoJogador(Jogador devedor, Jogador credor, int valor, Runnable aoPagar) {
+            dividas.pagarAoJogador(devedor, credor, valor, aoPagar);
+        }
+
+        @Override
+        public void pagarAoBanco(Jogador devedor, int valor, Runnable aoPagar) {
+            dividas.pagarAoBanco(devedor, valor, aoPagar);
         }
 
         @Override

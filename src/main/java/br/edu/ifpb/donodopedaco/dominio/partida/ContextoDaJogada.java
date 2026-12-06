@@ -18,6 +18,14 @@ public interface ContextoDaJogada {
 
     void impostoPago(Jogador jogador, int valor);
 
+    /**
+     * Cobra de um jogador: paga na hora se houver saldo; senao vira divida pendente. O Runnable avisa o
+     * motivo (aluguel, imposto...) quando o pagamento de fato acontece.
+     */
+    void pagarAoJogador(Jogador devedor, Jogador credor, int valor, Runnable aoPagar);
+
+    void pagarAoBanco(Jogador devedor, int valor, Runnable aoPagar);
+
     void saldoAlterado(Jogador jogador);
 
     void cartaSacada(Jogador jogador, String texto);

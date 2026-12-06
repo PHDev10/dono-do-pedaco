@@ -3,12 +3,15 @@ package br.edu.ifpb.donodopedaco.controle.observador;
 import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ConversorDeVisoes;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
 import br.edu.ifpb.donodopedaco.dominio.dados.ResultadoDosDados;
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
+import br.edu.ifpb.donodopedaco.dominio.partida.DesfechoDaPartida;
 import br.edu.ifpb.donodopedaco.dominio.partida.EventosDaPartida;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /** Recebe eventos do dominio, converte em visoes e notifica os ouvintes registrados. */
@@ -146,8 +149,32 @@ public class DifusorDeEventos implements EventosDaPartida {
     }
 
     @Override
-    public void fimDePartida(List<Jogador> vencedores) {
-        List<JogadorVisao> visoes = vencedores.stream().map(conversor::jogador).toList();
-        notificar(o -> o.fimDePartida(visoes));
+    public void dividaPendente(Jogador devedor, Optional<Jogador> credor, int valor) {
+        JogadorVisao visao = conversor.jogador(devedor);
+        String nomeDoCredor = conversor.nomeDoCredor(credor);
+        notificar(o -> o.dividaPendente(visao, nomeDoCredor, valor));
+    }
+
+    @Override
+    public void dividaQuitada(Jogador devedor, int valor) {
+        JogadorVisao visao = conversor.jogador(devedor);
+        notificar(o -> o.dividaQuitada(visao, valor));
+    }
+
+    @Override
+    public void jogadorFalido(Jogador jogador, Optional<Jogador> credor) {
+        JogadorVisao visao = conversor.jogador(jogador);
+        String nomeDoCredor = conversor.nomeDoCredor(credor);
+        notificar(o -> o.jogadorFalido(visao, nomeDoCredor));
+    }
+
+    @Override
+    public void fimDePartida(DesfechoDaPartida desfecho) {
+        List<JogadorVisao> vencedores = desfecho.vencedores().stream().map(conversor::jogador).toList();
+        ResultadoDaPartida resultado = conversor.resultado(desfecho);
+        notificar(o -> {
+            o.fimDePartida(vencedores);
+            o.fimDePartida(resultado);
+        });
     }
 }

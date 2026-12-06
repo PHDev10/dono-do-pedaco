@@ -43,4 +43,27 @@ class JogadorTest {
     void valorNegativoELancadoComoErro() {
         assertThrows(IllegalArgumentException.class, () -> jogador.receber(-1));
     }
+
+    @Test
+    void pagarMaisQueOSaldoLancaExcecaoEMantemOSaldo() {
+        assertThrows(IllegalStateException.class, () -> jogador.pagar(1501));
+        assertEquals(1500, jogador.saldo());
+        jogador.pagar(1500);
+        assertEquals(0, jogador.saldo());
+    }
+
+    @Test
+    void entregarSaldoZeraEDevolveOValor() {
+        assertEquals(1500, jogador.entregarSaldo());
+        assertEquals(0, jogador.saldo());
+    }
+
+    @Test
+    void patrimonioSemPropriedadesEOSaldoEFalenciaGuardaARodada() {
+        assertEquals(1500, jogador.patrimonio());
+        assertEquals(0, jogador.rodadaDaFalencia());
+        jogador.declararFalido(4);
+        assertTrue(jogador.falido());
+        assertEquals(4, jogador.rodadaDaFalencia());
+    }
 }

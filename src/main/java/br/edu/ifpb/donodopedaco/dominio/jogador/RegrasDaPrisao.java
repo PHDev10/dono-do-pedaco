@@ -1,6 +1,7 @@
 package br.edu.ifpb.donodopedaco.dominio.jogador;
 
 import br.edu.ifpb.donodopedaco.dominio.carta.Carta;
+import br.edu.ifpb.donodopedaco.dominio.divida.GestaoDeDividas;
 import br.edu.ifpb.donodopedaco.dominio.partida.EventosDaPartida;
 import br.edu.ifpb.donodopedaco.dominio.tabuleiro.Tabuleiro;
 
@@ -9,10 +10,12 @@ public class RegrasDaPrisao implements SaidaDaPrisao {
 
     private final Tabuleiro tabuleiro;
     private final EventosDaPartida eventos;
+    private final GestaoDeDividas dividas;
 
-    public RegrasDaPrisao(Tabuleiro tabuleiro, EventosDaPartida eventos) {
+    public RegrasDaPrisao(Tabuleiro tabuleiro, EventosDaPartida eventos, GestaoDeDividas dividas) {
         this.tabuleiro = tabuleiro;
         this.eventos = eventos;
+        this.dividas = dividas;
     }
 
     /** Vai direto para a Prisao: sem andar casa a casa e sem bonus de volta. */
@@ -34,6 +37,11 @@ public class RegrasDaPrisao implements SaidaDaPrisao {
     @Override
     public void saldoAlterado(Jogador jogador) {
         eventos.saldoAlterado(jogador);
+    }
+
+    @Override
+    public void cobrarFiancaObrigatoria(Jogador jogador, int valor) {
+        dividas.pagarAoBanco(jogador, valor, () -> { });
     }
 
     @Override

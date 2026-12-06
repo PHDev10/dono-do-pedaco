@@ -19,8 +19,7 @@ class CasaImposto extends Casa {
 
     @Override
     public void aoParar(Jogador jogador, ContextoDaJogada contexto) {
-        jogador.pagar(valor);
-        contexto.impostoPago(jogador, valor);
+        contexto.pagarAoBanco(jogador, valor, () -> contexto.impostoPago(jogador, valor));
     }
 
     public int valor() {

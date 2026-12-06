@@ -9,5 +9,8 @@ public interface SaidaDaPrisao {
 
     void saldoAlterado(Jogador jogador);
 
+    /** Cobra a fianca obrigatoria do banco: vira divida se faltar saldo. */
+    void cobrarFiancaObrigatoria(Jogador jogador, int valor);
+
     void devolverCarta(Carta carta);
 }
