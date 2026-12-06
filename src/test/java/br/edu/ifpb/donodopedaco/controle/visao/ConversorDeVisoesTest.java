@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-class ConversorDeVisoesTest {
+public class ConversorDeVisoesTest {
 
     private final ConversorDeVisoes conversor = new ConversorDeVisoes();
 

@@ -12,7 +12,7 @@ import br.edu.ifpb.donodopedaco.dominio.partida.ContextoFalso;
 import br.edu.ifpb.donodopedaco.dominio.tabuleiro.Tabuleiro;
 import org.junit.jupiter.api.Test;
 
-class PropriedadeTest {
+public class PropriedadeTest {
 
     private final Tabuleiro tabuleiro = new Tabuleiro();
     private final Terreno terreno = (Terreno) tabuleiro.casaEm(1); // R$ 60

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
 import org.junit.jupiter.api.Test;
 
-class DuplasTest extends BasePartidaTest {
+public class DuplasTest extends BasePartidaTest {
 
     @Test
     void duplaDaJogadaExtraAoEncerrarOTurno() {

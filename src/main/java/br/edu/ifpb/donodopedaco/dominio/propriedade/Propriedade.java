@@ -105,6 +105,11 @@ public abstract class Propriedade extends Casa {
         return preco + nivelDeMelhoria() * custoDeMelhoria();
     }
 
+    /** Motivo pelo qual o jogador nao pode entregar esta propriedade numa troca, ou vazio. */
+    public Optional<String> impedimentoParaNegociar(Jogador jogador) {
+        return impedimentoDeDono(jogador);
+    }
+
     protected Optional<String> impedimentoDeDono(Jogador jogador) {
         if (dono != jogador) {
             return Optional.of(nome() + " nao pertence a " + jogador.nome());

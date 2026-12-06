@@ -2,6 +2,8 @@ package br.edu.ifpb.donodopedaco.controle.visao;
 
 import br.edu.ifpb.donodopedaco.dominio.divida.Divida;
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
+import br.edu.ifpb.donodopedaco.dominio.negociacao.ItemDeNegociacao;
+import br.edu.ifpb.donodopedaco.dominio.negociacao.Proposta;
 import br.edu.ifpb.donodopedaco.dominio.partida.DesfechoDaPartida;
 import java.util.Comparator;
 import java.util.List;
@@ -32,6 +34,12 @@ public class ConversorDeVisoes {
 
     public DividaVisao divida(Divida divida) {
         return new DividaVisao(divida.devedor().nome(), nomeDoCredor(divida.credor()), divida.valor());
+    }
+
+    public PropostaVisao proposta(Proposta proposta) {
+        return new PropostaVisao(proposta.proponente().nome(), proposta.destinatario().nome(),
+                proposta.oferece().stream().map(ItemDeNegociacao::descrever).toList(),
+                proposta.pede().stream().map(ItemDeNegociacao::descrever).toList());
     }
 
     public ResultadoDaPartida resultado(DesfechoDaPartida desfecho) {

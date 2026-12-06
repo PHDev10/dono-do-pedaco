@@ -28,7 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class ControladorDaPartidaTest {
+public class ControladorDaPartidaTest {
 
     private final List<String> eventos = new ArrayList<>();
 

@@ -12,7 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class CartasTest extends BasePartidaTest {
+public class CartasTest extends BasePartidaTest {
 
     /** Ana cai na casa 3 (Sorte ou Reves) e saca a unica carta do baralho. */
     private void sacar(Carta carta) {

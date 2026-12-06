@@ -3,9 +3,11 @@ package br.edu.ifpb.donodopedaco.controle.observador;
 import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ConversorDeVisoes;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.PropostaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
 import br.edu.ifpb.donodopedaco.dominio.dados.ResultadoDosDados;
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
+import br.edu.ifpb.donodopedaco.dominio.negociacao.Proposta;
 import br.edu.ifpb.donodopedaco.dominio.partida.DesfechoDaPartida;
 import br.edu.ifpb.donodopedaco.dominio.partida.EventosDaPartida;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
@@ -166,6 +168,30 @@ public class DifusorDeEventos implements EventosDaPartida {
         JogadorVisao visao = conversor.jogador(jogador);
         String nomeDoCredor = conversor.nomeDoCredor(credor);
         notificar(o -> o.jogadorFalido(visao, nomeDoCredor));
+    }
+
+    @Override
+    public void propostaFeita(Proposta proposta) {
+        PropostaVisao visao = conversor.proposta(proposta);
+        notificar(o -> o.propostaFeita(visao));
+    }
+
+    @Override
+    public void propostaAceita(Proposta proposta) {
+        PropostaVisao visao = conversor.proposta(proposta);
+        notificar(o -> o.propostaAceita(visao));
+    }
+
+    @Override
+    public void propostaRecusada(Proposta proposta) {
+        PropostaVisao visao = conversor.proposta(proposta);
+        notificar(o -> o.propostaRecusada(visao));
+    }
+
+    @Override
+    public void propostaCancelada(Proposta proposta, String motivo) {
+        PropostaVisao visao = conversor.proposta(proposta);
+        notificar(o -> o.propostaCancelada(visao, motivo));
     }
 
     @Override

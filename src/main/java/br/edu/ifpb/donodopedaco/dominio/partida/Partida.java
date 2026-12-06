@@ -8,6 +8,9 @@ import br.edu.ifpb.donodopedaco.dominio.divida.GestaoDeDividas;
 import br.edu.ifpb.donodopedaco.dominio.divida.ProcessoDeFalencia;
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
 import br.edu.ifpb.donodopedaco.dominio.jogador.RegrasDaPrisao;
+import br.edu.ifpb.donodopedaco.dominio.negociacao.GerenteDeNegociacao;
+import br.edu.ifpb.donodopedaco.dominio.negociacao.ItemDeNegociacao;
+import br.edu.ifpb.donodopedaco.dominio.negociacao.Proposta;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.GestaoDePatrimonio;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
 import br.edu.ifpb.donodopedaco.dominio.tabuleiro.Tabuleiro;
@@ -29,11 +32,13 @@ public class Partida {
     private final RegrasDaPrisao prisao;
     private final GestaoDePatrimonio patrimonio;
     private final ProcessoDeFalencia falencia;
+    private final GerenteDeNegociacao negociacao;
 
     private FaseDoTurno fase = FaseDoTurno.AGUARDANDO_DADOS;
     private Propriedade ofertaPendente;
     private boolean jogadaExtraPendente;
     private DesfechoDaPartida desfecho;
+    private FaseDoTurno faseAntesDaProposta;
 
     public Partida(List<Jogador> jogadores, Tabuleiro tabuleiro, Dados dados, Regras regras,
                    ModoDeFim modoDeFim, EventosDaPartida eventos) {
@@ -48,6 +53,7 @@ public class Partida {
         this.prisao = new RegrasDaPrisao(tabuleiro, eventos, dividas);
         this.patrimonio = new GestaoDePatrimonio(tabuleiro, eventos);
         this.falencia = new ProcessoDeFalencia(dividas, tabuleiro.baralho(), eventos);
+        this.negociacao = new GerenteDeNegociacao(eventos);
     }
 
     public void lancarDados() {
@@ -111,6 +117,7 @@ public class Partida {
     public void declararFalencia() {
         exigirFase("declararFalencia", FaseDoTurno.AGUARDANDO_QUITACAO);
         falencia.declarar(jogadorDaVez(), ordem.rodadaAtual());
+        negociacao.cancelarSeEnvolve(jogadorDaVez(), "Jogador faliu");
         ofertaPendente = null;
         jogadaExtraPendente = false;
         if (!partidaTerminou(true)) {
@@ -127,6 +134,46 @@ public class Partida {
             return;
         }
         passarAVez();
+    }
+
+    /** Negociar vale antes dos dados, depois da jogada e tambem com divida pendente (para vender a outro jogador). */
+    public void proporTroca(Jogador destinatario, List<ItemDeNegociacao> oferece, List<ItemDeNegociacao> pede) {
+        if (fase == FaseDoTurno.FIM_DE_PARTIDA) {
+            throw new ComandoForaDeFaseException("proporTroca", fase);
+        }
+        if (!podeNegociar()) {
+            throw new AcaoNaoPermitidaException("A acao 'proporTroca' nao e permitida na fase " + fase);
+        }
+        negociacao.propor(jogadorDaVez(), destinatario, oferece, pede);
+        faseAntesDaProposta = fase;
+        fase = FaseDoTurno.AGUARDANDO_RESPOSTA_DE_PROPOSTA;
+    }
+
+    public void aceitarProposta(String nomeDoDestinatario) {
+        responder("aceitarProposta", nomeDoDestinatario, negociacao::aceitar);
+    }
+
+    public void recusarProposta(String nomeDoDestinatario) {
+        responder("recusarProposta", nomeDoDestinatario, negociacao::recusar);
+    }
+
+    /** Quem cancela e o proponente, que e sempre o jogador da vez. */
+    public void cancelarProposta() {
+        exigirFase("cancelarProposta", FaseDoTurno.AGUARDANDO_RESPOSTA_DE_PROPOSTA);
+        try {
+            negociacao.cancelar("Cancelada por " + jogadorDaVez().nome());
+        } finally {
+            fase = faseAntesDaProposta;
+        }
+    }
+
+    public boolean podeNegociar() {
+        return fase == FaseDoTurno.AGUARDANDO_DADOS || fase == FaseDoTurno.AGUARDANDO_FIM_DO_TURNO
+                || fase == FaseDoTurno.AGUARDANDO_QUITACAO;
+    }
+
+    public Optional<Proposta> propostaPendente() {
+        return negociacao.pendente();
     }
 
     public void construir(int indiceDaCasa) {
@@ -253,6 +300,19 @@ public class Partida {
             throw new AcaoNaoPermitidaException("A acao '" + acao + "' nao e permitida na fase " + fase
                     + " (so em " + FaseDoTurno.AGUARDANDO_DADOS + ", " + FaseDoTurno.AGUARDANDO_FIM_DO_TURNO
                     + (permiteQuitacao ? " e " + FaseDoTurno.AGUARDANDO_QUITACAO : "") + ")");
+        }
+    }
+
+    private void responder(String comando, String nomeDoDestinatario, Runnable resposta) {
+        exigirFase(comando, FaseDoTurno.AGUARDANDO_RESPOSTA_DE_PROPOSTA);
+        Jogador destinatario = negociacao.pendente().orElseThrow().destinatario();
+        if (!destinatario.nome().equals(nomeDoDestinatario)) {
+            throw new AcaoNaoPermitidaException("Somente " + destinatario.nome() + " pode responder a proposta");
+        }
+        try {
+            resposta.run();
+        } finally {
+            fase = faseAntesDaProposta;
         }
     }
 

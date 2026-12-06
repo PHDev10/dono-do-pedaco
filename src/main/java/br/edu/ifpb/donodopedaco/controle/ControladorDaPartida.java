@@ -5,7 +5,9 @@ import br.edu.ifpb.donodopedaco.controle.observador.OuvinteDaPartida;
 import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ConversorDeVisoes;
 import br.edu.ifpb.donodopedaco.controle.visao.DividaVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.ItemOferecido;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.PropostaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
 import br.edu.ifpb.donodopedaco.dominio.carta.Baralho;
 import br.edu.ifpb.donodopedaco.dominio.carta.CartasPadrao;
@@ -14,6 +16,7 @@ import br.edu.ifpb.donodopedaco.dominio.carta.EmbaralhadorAleatorio;
 import br.edu.ifpb.donodopedaco.dominio.dados.Dados;
 import br.edu.ifpb.donodopedaco.dominio.dados.DadosAleatorios;
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
+import br.edu.ifpb.donodopedaco.dominio.partida.AcaoNaoPermitidaException;
 import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
 import br.edu.ifpb.donodopedaco.dominio.partida.ModoDeFim;
 import br.edu.ifpb.donodopedaco.dominio.partida.Partida;
@@ -91,6 +94,43 @@ public class ControladorDaPartida {
     /** So na fase AGUARDANDO_QUITACAO: o jogador da vez perde tudo para o credor e sai da partida. */
     public void declararFalencia() {
         partidaIniciada().declararFalencia();
+    }
+
+    /**
+     * Proposta do jogador da vez. Recusa (AcaoNaoPermitidaException) traz o motivo na mensagem.
+     * Depois dela a fase vira AGUARDANDO_RESPOSTA_DE_PROPOSTA.
+     */
+    public void proporTroca(String destinatario, List<ItemOferecido> oferece, List<ItemOferecido> pede) {
+        Partida atual = partidaIniciada();
+        Jogador alvo = atual.jogadores().stream()
+                .filter(j -> j.nome().equals(destinatario))
+                .findFirst()
+                .orElseThrow(() -> new AcaoNaoPermitidaException("Jogador desconhecido: " + destinatario));
+        ConversorDeItens itens = new ConversorDeItens(atual.tabuleiro());
+        atual.proporTroca(alvo, itens.converter(oferece), itens.converter(pede));
+    }
+
+    /** So o destinatario pode aceitar; o nome informado e conferido. */
+    public void aceitarProposta(String nomeDoDestinatario) {
+        partidaIniciada().aceitarProposta(nomeDoDestinatario);
+    }
+
+    public void recusarProposta(String nomeDoDestinatario) {
+        partidaIniciada().recusarProposta(nomeDoDestinatario);
+    }
+
+    /** O proponente (jogador da vez) desiste da proposta pendente. */
+    public void cancelarProposta() {
+        partidaIniciada().cancelarProposta();
+    }
+
+    public Optional<PropostaVisao> propostaPendente() {
+        return partidaIniciada().propostaPendente().map(conversor::proposta);
+    }
+
+    /** True nas fases em que o jogador da vez pode propor uma troca. */
+    public boolean podeNegociar() {
+        return partidaIniciada().podeNegociar();
     }
 
     public void construir(int indiceDaCasa) {

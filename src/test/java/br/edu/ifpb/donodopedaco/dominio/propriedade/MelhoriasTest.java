@@ -13,7 +13,7 @@ import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class MelhoriasTest extends BasePartidaTest {
+public class MelhoriasTest extends BasePartidaTest {
 
     private static final int[] MARROM = {1, 2, 27};
 

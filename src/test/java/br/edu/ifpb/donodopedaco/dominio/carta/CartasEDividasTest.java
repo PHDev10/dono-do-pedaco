@@ -11,7 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /** Cartas que mexem em dinheiro com varios jogadores: filas de divida e jogadores falidos. */
-class CartasEDividasTest extends BasePartidaTest {
+public class CartasEDividasTest extends BasePartidaTest {
 
     @Test
     void filaDeDividasDoPagarATodosQuitaUmaDeCadaVez() {

@@ -7,7 +7,7 @@ import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-class TabuleiroTest {
+public class TabuleiroTest {
 
     private final Tabuleiro tabuleiro = new Tabuleiro();
 

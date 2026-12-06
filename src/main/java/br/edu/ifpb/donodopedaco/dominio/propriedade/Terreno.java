@@ -93,6 +93,18 @@ public class Terreno extends Propriedade {
     }
 
     @Override
+    public Optional<String> impedimentoParaNegociar(Jogador jogador) {
+        Optional<String> dono = impedimentoDeDono(jogador);
+        if (dono.isPresent()) {
+            return dono;
+        }
+        if (grupo.temMelhorias()) {
+            return Optional.of("Venda antes as melhorias do grupo " + grupo.nome() + " para negociar " + nome());
+        }
+        return Optional.empty();
+    }
+
+    @Override
     Optional<String> impedimentoParaVenderAoBanco(Jogador jogador) {
         Optional<String> dono = impedimentoDeDono(jogador);
         if (dono.isPresent()) {
