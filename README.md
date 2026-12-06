@@ -4,9 +4,9 @@ Jogo de tabuleiro digital inspirado no clássico Monopoly (Banco Imobiliário). 
 
 Projeto acadêmico da disciplina Padrões de Projeto de Software, do curso de Tecnologia em Sistemas para Internet (IFPB, Campus Guarabira). Não tem fins comerciais nem vínculo com os detentores das marcas Monopoly ou Banco Imobiliário.
 
-> **Status:** em desenvolvimento. O domínio já cobre dívidas, falência, negociação entre jogadores e fim de partida; a interface completa está em construção.
+> **Status:** versão funcional. A lógica do jogo está completa e testada; a interface Swing de exemplo serve para experimentar, e a interface definitiva está em construção.
 
-## Funcionalidades planejadas
+## Funcionalidades
 
 - Partidas locais de 2 a 6 jogadores, em interface gráfica, em um tabuleiro de 28 casas
 - Saldo inicial de R$ 1.500 e R$ 200 a cada volta completa
@@ -27,28 +27,48 @@ Projeto acadêmico da disciplina Padrões de Projeto de Software, do curso de Te
 
 ## Objetivos de projeto
 
-O código busca baixo acoplamento, alta coesão, polimorfismo e abertura para extensão sem modificação, aplicando padrões GRASP e GoF onde resolvem um problema real. A justificativa de cada padrão será documentada junto com a implementação.
+O código busca baixo acoplamento, alta coesão, polimorfismo e abertura para extensão sem modificação, aplicando padrões GRASP e GoF onde resolvem um problema real. A justificativa de cada padrão está em [docs/PADROES.md](docs/PADROES.md).
 
 ## Instalação e execução
 
 Requisitos: JDK 21 e Maven.
 
 ```
-mvn test                # executa os testes
+mvn test                # executa os testes (veja "Executando os testes")
 mvn compile exec:java   # abre a janela de exemplo
 ```
 
 ### Executando os testes
 
-- **Terminal:** `mvn clean test` (o `clean` evita o aviso "Nothing to compile" do Maven).
-- **VS Code:**
-  1. Instale a extensão recomendada (o VS Code sugere o pacote *Extension Pack for Java*, `vscjava.vscode-java-pack`, ao abrir a pasta).
-  2. Abra a pasta do projeto (a que contém o `pom.xml`) como raiz do workspace, não uma pasta acima dela.
-  3. Aguarde o status "Java: Ready" na barra inferior.
-  4. Abra o painel *Testing* (ícone de frasco) e execute os testes.
-  5. Se os testes não aparecerem: `Ctrl+Shift+P` → "Java: Clean Java Language Server Workspace" → Restart and delete.
+Há três formas, todas com o mesmo resultado (hoje, 167 testes):
 
-O contrato entre a lógica e a interface está em [docs/CONTRATO.md](docs/CONTRATO.md).
+1. **Maven:** `mvn test`. Se aparecer "Nothing to compile", use `mvn clean test`.
+2. **Executor de testes** (não depende do painel do VS Code; imprime cada teste com `[OK]` ou `[FALHOU]` e um resumo):
+   ```
+   mvn test-compile exec:java -Dexec.mainClass=br.edu.ifpb.donodopedaco.ExecutorDeTestes -Dexec.classpathScope=test
+   ```
+   Para rodar só uma parte: `-Dexec.args="dominio.negociacao"`. No VS Code, o botão *Run* acima do `main` de `ExecutorDeTestes` faz o mesmo.
+3. **Painel Testing do VS Code:**
+   1. Instale a extensão recomendada (*Extension Pack for Java*, `vscjava.vscode-java-pack`).
+   2. Abra a pasta do projeto (a que contém o `pom.xml`) como raiz.
+   3. Aguarde "Java: Ready" e abra o painel *Testing*.
+
+Se os testes sumirem do painel depois de um `mvn clean`, use `Ctrl+Shift+P` > "Java: Rebuild Projects" (ou "Java: Clean Java Language Server Workspace" > Restart and delete), ou rode o executor. Para rodar tudo por uma classe só: `mvn test -Dtest=TodosOsTestesSuite`.
+
+## Regras do jogo (resumo)
+
+- **Tabuleiro:** 28 casas (Início, terrenos em 4 grupos de cor, empresas, estabelecimentos comerciais, Sorte ou Revés, impostos, Prisão, Descanso, Vá para a Prisão). Saldo inicial de R$ 1.500 e R$ 200 a cada volta.
+- **Turno:** lança dois dados, anda, resolve a casa e pode comprar a propriedade livre. Tirar dupla dá nova jogada; a terceira dupla seguida leva à Prisão.
+- **Prisão:** sai com dupla, pagando fiança de R$ 50 ou usando a carta de Saída livre; na terceira tentativa paga a fiança e anda.
+- **Melhorias:** com o grupo de cor completo é possível construir de forma uniforme até 4 casas e 1 hotel; o aluguel sobe. É possível vender melhorias (metade do custo) e propriedades ao banco (metade do preço).
+- **Dívidas e falência:** o saldo nunca fica negativo. Quem não consegue pagar fica com uma dívida pendente e pode vender melhorias e propriedades para quitá-la ou declarar falência, entregando seus bens ao credor (ou ao banco).
+- **Negociação:** o jogador da vez propõe uma troca de dinheiro, propriedades (sem melhorias) e cartas de Saída livre; o destinatário aceita ou recusa.
+- **Fim de partida:** sem limite, termina quando resta um jogador solvente; com limite de rodadas, vence o maior patrimônio (empates resultam em mais de um vencedor).
+
+## Documentação
+
+- [docs/CONTRATO.md](docs/CONTRATO.md): contrato entre a lógica e a interface (comandos, consultas, eventos e visões).
+- [docs/PADROES.md](docs/PADROES.md): arquitetura, padrões de projeto aplicados, padrões descartados e princípios SOLID.
 
 ## Estrutura do projeto
 
