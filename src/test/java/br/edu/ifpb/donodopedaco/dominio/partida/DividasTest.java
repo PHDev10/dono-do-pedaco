@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import br.edu.ifpb.donodopedaco.dominio.divida.Divida;
 import org.junit.jupiter.api.Test;
 
-class DividasTest extends BasePartidaTest {
+public class DividasTest extends BasePartidaTest {
 
     /** Bruno e dono da Empresa da casa 4: Ana (dados 1+3) paga 4 x 4 = R$ 16 de aluguel. */
     private void anaDeveAluguelAoBruno(int saldoDaAna) {

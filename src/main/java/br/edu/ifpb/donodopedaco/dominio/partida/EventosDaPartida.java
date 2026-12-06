@@ -2,6 +2,7 @@ package br.edu.ifpb.donodopedaco.dominio.partida;
 
 import br.edu.ifpb.donodopedaco.dominio.dados.ResultadoDosDados;
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
+import br.edu.ifpb.donodopedaco.dominio.negociacao.Proposta;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
 import java.util.Optional;
 
@@ -66,6 +67,18 @@ public interface EventosDaPartida {
     }
 
     default void jogadorFalido(Jogador jogador, Optional<Jogador> credor) {
+    }
+
+    default void propostaFeita(Proposta proposta) {
+    }
+
+    default void propostaAceita(Proposta proposta) {
+    }
+
+    default void propostaRecusada(Proposta proposta) {
+    }
+
+    default void propostaCancelada(Proposta proposta, String motivo) {
     }
 
     default void fimDePartida(DesfechoDaPartida desfecho) {

@@ -11,7 +11,7 @@ Base: `br.edu.ifpb.donodopedaco`.
 | Pacote | Conteúdo |
 |---|---|
 | `controle` | `ControladorDaPartida` (única porta de entrada) e `JogadorInicial` |
-| `controle.visao` | Visões imutáveis (`JogadorVisao`, `CasaVisao`, `DividaVisao`, `ResumoDoJogador`, `ResultadoDaPartida`) e o conversor domínio → visão |
+| `controle.visao` | Visões imutáveis (`JogadorVisao`, `CasaVisao`, `DividaVisao`, `ResumoDoJogador`, `ResultadoDaPartida`, `PropostaVisao`), os itens de troca (`ItemOferecido` e suas três implementações) e o conversor domínio → visão |
 | `controle.observador` | `OuvinteDaPartida` (Observer) e o difusor que traduz eventos do domínio |
 | `dominio.dados` | `Dados` e `DadosAleatorios`, `ResultadoDosDados`, `DuplasDoTurno` |
 | `dominio.jogador` | `Jogador`, estados livre/preso (State) e regras de prisão |
@@ -20,6 +20,7 @@ Base: `br.edu.ifpb.donodopedaco`.
 | `dominio.aluguel` | `PoliticaDeAluguel` (Strategy) e suas implementações |
 | `dominio.carta` | Cartas de Sorte ou Revés, `Baralho` e embaralhadores |
 | `dominio.divida` | Dívidas pendentes, fila de dívidas, `GestaoDeDividas` e `ProcessoDeFalencia` |
+| `dominio.negociacao` | Proposta de troca, itens de negociação (dinheiro, propriedade, carta de Saída livre) e `GerenteDeNegociacao` |
 | `dominio.partida` | `Partida` (turnos), fases, modos de fim, desfecho, regras, eventos do domínio e exceções |
 | `ui` | Janela Swing (só aqui existe Swing) |
 
@@ -36,6 +37,8 @@ Base: `br.edu.ifpb.donodopedaco`.
 | `DividaVisao` | `br.edu.ifpb.donodopedaco.controle.visao` |
 | `ResultadoDaPartida` | `br.edu.ifpb.donodopedaco.controle.visao` |
 | `ResumoDoJogador` | `br.edu.ifpb.donodopedaco.controle.visao` |
+| `PropostaVisao` | `br.edu.ifpb.donodopedaco.controle.visao` |
+| `ItemOferecido`, `OfertaDinheiro`, `OfertaPropriedade`, `OfertaCartaDeSaida` | `br.edu.ifpb.donodopedaco.controle.visao` |
 | `OuvinteDaPartida` | `br.edu.ifpb.donodopedaco.controle.observador` |
 | `FaseDoTurno` | `br.edu.ifpb.donodopedaco.dominio.partida` |
 | `ModoDeFim`, `ModoSemLimite`, `ModoComLimite` | `br.edu.ifpb.donodopedaco.dominio.partida` |
@@ -54,10 +57,15 @@ Base: `br.edu.ifpb.donodopedaco`.
 | `encerrarTurno()` | fase `AGUARDANDO_FIM_DO_TURNO`. Se o jogador tirou dupla, ele volta a `AGUARDANDO_DADOS` (evento `jogadaExtra`) em vez de passar a vez |
 | `quitarDivida()` | fase `AGUARDANDO_QUITACAO`: tenta pagar a dívida mais antiga; sem saldo lança `AcaoNaoPermitidaException` |
 | `declararFalencia()` | fase `AGUARDANDO_QUITACAO` (só o jogador da vez): entrega tudo ao credor (ou ao banco), sai da partida e passa a vez |
+| `proporTroca(destinatario, oferece, pede)` | só o jogador da vez, nas fases `AGUARDANDO_DADOS`, `AGUARDANDO_FIM_DO_TURNO` e `AGUARDANDO_QUITACAO`. `destinatario` é o nome do jogador; `oferece` e `pede` são `List<ItemOferecido>`. Recusa lança `AcaoNaoPermitidaException` com o motivo. Em `FIM_DE_PARTIDA` lança `ComandoForaDeFaseException` |
+| `aceitarProposta(nome)` / `recusarProposta(nome)` | fase `AGUARDANDO_RESPOSTA_DE_PROPOSTA`; `nome` é o destinatário (outro nome lança `AcaoNaoPermitidaException`) |
+| `cancelarProposta()` | fase `AGUARDANDO_RESPOSTA_DE_PROPOSTA`; desistência do proponente (o jogador da vez) |
 | `pagarFianca()` / `usarCartaDeSaida()` | fase `AGUARDANDO_DADOS` e jogador da vez preso; senão `IllegalStateException` (ou `ComandoForaDeFaseException` se a fase estiver errada) |
 
 Comando fora da fase lança `ComandoForaDeFaseException` (a mensagem diz o comando, a fase atual e a esperada).
 Qualquer comando ou consulta antes de `iniciarPartida` lança `IllegalStateException`.
+
+Consultas de negociação: `propostaPendente()` (`Optional<PropostaVisao>`) e `podeNegociar()` (`true` nas três fases em que `proporTroca` vale).
 
 Consultas: `jogadores()`, `casas()`, `jogadorDaVez()`, `faseAtual()`, `dividaPendente()` (`Optional<DividaVisao>`, a dívida que `quitarDivida()` tentaria pagar), `rodadaAtual()` (começa em 1), `resultado()` (`Optional<ResultadoDaPartida>`, vazio até o fim) e `patrimonioDe(nome)` (saldo + preço das propriedades + custo das melhorias; `IllegalArgumentException` para nome desconhecido).
 
@@ -71,6 +79,7 @@ Consultas de patrimônio (nunca lançam por regra; devolvem `false`/`0`): `podeC
 | `AGUARDANDO_DECISAO_DE_COMPRA` | Comprar, Recusar | `AGUARDANDO_FIM_DO_TURNO` |
 | `AGUARDANDO_FIM_DO_TURNO` | Encerrar turno | `AGUARDANDO_DADOS` (próximo jogador, ou o mesmo se tirou dupla) |
 | `AGUARDANDO_QUITACAO` | Quitar dívida, Declarar falência, Vender melhoria, Vender ao banco | `AGUARDANDO_DECISAO_DE_COMPRA` ou `AGUARDANDO_FIM_DO_TURNO` quando a fila de dívidas esvazia (a mesma de antes da dívida); passa a vez se declarou falência |
+| `AGUARDANDO_RESPOSTA_DE_PROPOSTA` | Aceitar, Recusar (destinatário); Cancelar (proponente) | a fase em que estava antes da proposta |
 | `FIM_DE_PARTIDA` | nenhum | final; todo comando lança `ComandoForaDeFaseException` |
 
 ## Eventos (`OuvinteDaPartida`, todos `default` vazios)
@@ -97,6 +106,10 @@ Registre com `adicionarOuvinte(...)`. Os eventos chegam durante o comando que os
 | `dividaPendente(devedor, credor, valor)` | saldo não cobre uma cobrança; `credor` é o nome do jogador ou `"Banco"`; fase vira `AGUARDANDO_QUITACAO` |
 | `dividaQuitada(devedor, credor, valor)` | dívida paga (vem com `saldoAlterado`; `aluguelPago`/`impostoPago` só chegam quando o pagamento ocorre de fato) |
 | `jogadorFalido(jogador, credor)` | falência declarada; `credor` é o nome ou `"Banco"` |
+| `propostaFeita(proposta)` | proposta registrada; logo depois a fase vira `AGUARDANDO_RESPOSTA_DE_PROPOSTA` (consulte `propostaPendente()` depois do comando, não dentro do evento) |
+| `propostaAceita(proposta)` | troca executada (vem com `saldoAlterado` dos dois lados) |
+| `propostaRecusada(proposta)` | destinatário recusou |
+| `propostaCancelada(proposta, motivo)` | proponente desistiu ou a revalidação no aceite falhou |
 | `fimDePartida(ResultadoDaPartida)` | partida acabou; `resultado()` já está disponível. O antigo `fimDePartida(List<JogadorVisao>)` continua existindo e também é disparado |
 
 ## Visões
@@ -105,6 +118,8 @@ Registre com `adicionarOuvinte(...)`. Os eventos chegam durante o comando que os
 - `DividaVisao(devedor, credor, valor)`: `credor` é o nome do jogador ou `"Banco"`.
 - `ResumoDoJogador(nome, personagem, saldoFinal, patrimonio, propriedades, falido, rodadaDaFalencia)`: `propriedades` é a lista de nomes; `rodadaDaFalencia` é 0 se não faliu.
 - `ResultadoDaPartida(motivo, vencedores, rodadasJogadas, resumos)`: `vencedores` é a lista de nomes (vários em caso de empate); `resumos` vem ordenado: não falidos primeiro, depois maior patrimônio.
+- `PropostaVisao(proponente, destinatario, oferece, pede)`: `oferece` e `pede` são listas de textos já prontos ("R$ 100", "Mangabeira (casa 8)", "1 carta de Saida livre").
+- `ItemOferecido` (interface selada) com os records públicos `OfertaDinheiro(int valor)`, `OfertaPropriedade(int indiceDaCasa)` e `OfertaCartaDeSaida(int quantidade)`. Crie com `new`, por exemplo `new OfertaDinheiro(100)`.
 - `CasaVisao(indice, nome, tipo, preco, dono, grupo, nivelDeMelhoria, custoDeMelhoria)` (o construtor antigo de 6 campos continua existindo; `nivelDeMelhoria` vai de 0 a 5 e `custoDeMelhoria` é 0 fora dos terrenos): `preco` é 0 se a casa não se compra; `dono` é o nome do dono ou `null`; `grupo` é a cor do terreno (`""` nas demais). `grupo` foi acrescentado ao mínimo pedido para a UI poder colorir o tabuleiro.
 
 ## As 28 casas (índices fixos)
@@ -160,6 +175,16 @@ A Prisão (7) é só visita para quem passa; quem é preso fica nessa casa.
 - **`ModoSemLimite`**: termina quando resta um único jogador solvente, que vence.
 - **`ModoComLimite(n)`**: termina ao fim da rodada `n`; vence o maior patrimônio (empate gera vários vencedores). Se sobrar um só jogador antes disso, ele vence (motivo "Todos os outros jogadores faliram"). A rodada fecha quando todos os jogadores jogaram; falidos não contam.
 
+## Negociação entre jogadores
+
+- Só o jogador da vez propõe, em `AGUARDANDO_DADOS`, `AGUARDANDO_FIM_DO_TURNO` e `AGUARDANDO_QUITACAO` (o devedor pode vender propriedade a outro jogador; a dívida continua pendente e só sai com `quitarDivida()`). Não vale em `AGUARDANDO_DECISAO_DE_COMPRA`, `AGUARDANDO_RESPOSTA_DE_PROPOSTA` nem `FIM_DE_PARTIDA`. Preso pode negociar.
+- Uma proposta pendente por vez. O destinatário é outro jogador não falido. É preciso ao menos um item de cada lado, sem item repetido no mesmo lado (um item de dinheiro, um de cartas e propriedades distintas).
+- Cada um só entrega o que tem: saldo, propriedade própria, cartas de Saída livre. Valor e quantidade positivos.
+- **Propriedade com melhorias não entra na troca**, nem nenhum terreno de um grupo em que algum terreno tenha melhorias: venda as melhorias antes.
+- Ao aceitar, tudo é validado de novo. Se o estado mudou e a troca não é mais possível, a proposta é cancelada (`propostaCancelada` com o motivo) e `aceitarProposta` lança `AcaoNaoPermitidaException`. A execução é atômica: tudo ou nada.
+- O jogador da vez não muda durante a negociação, e a fase volta à de antes da proposta ao aceitar, recusar ou cancelar. Depois da troca o aluguel de grupo completo e o patrimônio já refletem os novos donos.
+- Uma proposta pendente é cancelada se algum dos lados sai da partida.
+
 ## Melhorias, aluguel de terreno e venda ao banco
 
 - **Grupo completo**: com os 3 terrenos do grupo, o aluguel base dobra, desde que nenhum terreno do grupo tenha melhorias.
@@ -189,17 +214,16 @@ Comerciais e empresas não aceitam melhorias e seu aluguel não mudou; podem ser
 
 ## Mudanças desta versão
 
-Mudanças **aditivas**, exceto o item 1:
+Todas aditivas (a UI antiga continua compilando):
 
-1. **Comportamento**: `saldo` nunca é negativo; cobranças sem saldo viram dívida (veja "Dívidas, falência e fim de partida"). A UI deve tratar a fase `AGUARDANDO_QUITACAO` e `FIM_DE_PARTIDA`.
-2. Novos comandos: `quitarDivida()`, `declararFalencia()`.
-3. Novas consultas: `dividaPendente()`, `rodadaAtual()`, `resultado()`, `patrimonioDe(nome)`.
-4. Novas visões em `controle.visao`: `DividaVisao`, `ResumoDoJogador`, `ResultadoDaPartida`.
-5. Novos eventos (default): `dividaPendente`, `dividaQuitada`, `jogadorFalido`, `fimDePartida(ResultadoDaPartida)`. O `fimDePartida(List<JogadorVisao>)` antigo foi mantido.
-6. Nova fase `AGUARDANDO_QUITACAO`; `FIM_DE_PARTIDA` agora é alcançada.
-7. Novo pacote `dominio.divida` (interno; a UI não o importa).
+1. Novos comandos: `proporTroca(...)`, `aceitarProposta(nome)`, `recusarProposta(nome)`, `cancelarProposta()`.
+2. Novas consultas: `propostaPendente()` e `podeNegociar()`.
+3. Nova fase `AGUARDANDO_RESPOSTA_DE_PROPOSTA`. Quem tem um `switch` sobre `FaseDoTurno` deve tratá-la.
+4. Novas visões em `controle.visao`: `PropostaVisao`, `ItemOferecido`, `OfertaDinheiro`, `OfertaPropriedade`, `OfertaCartaDeSaida`.
+5. Novos eventos (default): `propostaFeita`, `propostaAceita`, `propostaRecusada`, `propostaCancelada`.
+6. Novo pacote interno `dominio.negociacao` (a UI não o importa).
 
-Histórico: refatoração de pacotes (nenhuma assinatura mudou); melhorias e venda ao banco (`construir`, `venderMelhoria`, `venderAoBanco`, consultas `pode*`, eventos de melhoria); prisão, duplas e cartas (`pagarFianca`, `usarCartaDeSaida`, eventos `jogadorPreso`/`jogadorLiberto`/`cartaSacada`/`jogadaExtra`) e `ModoSemLimite`/`ModoComLimite` no lugar dos antigos métodos estáticos.
+Histórico: dívidas, falência e fim de partida (`quitarDivida`, `declararFalencia`, `AGUARDANDO_QUITACAO`, `ResultadoDaPartida`); refatoração de pacotes (nenhuma assinatura mudou); melhorias e venda ao banco (`construir`, `venderMelhoria`, `venderAoBanco`, consultas `pode*`, eventos de melhoria); prisão, duplas e cartas (`pagarFianca`, `usarCartaDeSaida`, eventos `jogadorPreso`/`jogadorLiberto`/`cartaSacada`/`jogadaExtra`) e `ModoSemLimite`/`ModoComLimite` no lugar dos antigos métodos estáticos.
 
 ## Exemplo de uso
 

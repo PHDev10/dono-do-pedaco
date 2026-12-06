@@ -11,7 +11,7 @@ import br.edu.ifpb.donodopedaco.dominio.partida.ContextoFalso;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class CasasTest {
+public class CasasTest {
 
     private final Tabuleiro tabuleiro =
             new Tabuleiro(new Baralho(List.of(new CartaReceber("neutra", 1)), new SemEmbaralhar()));

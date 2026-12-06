@@ -6,6 +6,7 @@ import br.edu.ifpb.donodopedaco.dominio.carta.CartaReceber;
 import br.edu.ifpb.donodopedaco.dominio.carta.SemEmbaralhar;
 import br.edu.ifpb.donodopedaco.dominio.dados.DadosDeterministicos;
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
+import br.edu.ifpb.donodopedaco.dominio.negociacao.Proposta;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
 import br.edu.ifpb.donodopedaco.dominio.tabuleiro.Tabuleiro;
 import java.util.ArrayList;
@@ -139,6 +140,26 @@ public abstract class BasePartidaTest {
         @Override
         public void fimDePartida(DesfechoDaPartida desfecho) {
             eventos.add("fim:" + desfecho.motivo());
+        }
+
+        @Override
+        public void propostaFeita(Proposta proposta) {
+            eventos.add("proposta:" + proposta.proponente().nome() + ">" + proposta.destinatario().nome());
+        }
+
+        @Override
+        public void propostaAceita(Proposta proposta) {
+            eventos.add("propostaAceita:" + proposta.destinatario().nome());
+        }
+
+        @Override
+        public void propostaRecusada(Proposta proposta) {
+            eventos.add("propostaRecusada:" + proposta.destinatario().nome());
+        }
+
+        @Override
+        public void propostaCancelada(Proposta proposta, String motivo) {
+            eventos.add("propostaCancelada:" + motivo);
         }
 
         @Override

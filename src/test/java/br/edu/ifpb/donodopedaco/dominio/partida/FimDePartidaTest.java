@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-class FimDePartidaTest extends BasePartidaTest {
+public class FimDePartidaTest extends BasePartidaTest {
 
     /** Ana cai no imposto (R$ 200) com R$ 100 e declara falencia: sobra so o Bruno. */
     private void anaFaleEmDuasPessoas() {

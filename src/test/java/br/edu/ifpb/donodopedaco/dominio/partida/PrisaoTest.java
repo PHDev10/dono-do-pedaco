@@ -9,7 +9,7 @@ import br.edu.ifpb.donodopedaco.dominio.carta.CartaSaidaLivre;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
 import org.junit.jupiter.api.Test;
 
-class PrisaoTest extends BasePartidaTest {
+public class PrisaoTest extends BasePartidaTest {
 
     private void prenderAna() {
         ana.irPara(7);

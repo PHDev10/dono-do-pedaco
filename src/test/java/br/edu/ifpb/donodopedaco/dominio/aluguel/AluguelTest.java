@@ -8,7 +8,7 @@ import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
 import br.edu.ifpb.donodopedaco.dominio.tabuleiro.Tabuleiro;
 import org.junit.jupiter.api.Test;
 
-class AluguelTest {
+public class AluguelTest {
 
     private final Tabuleiro tabuleiro = new Tabuleiro();
     private final Jogador dono = new Jogador("Dono", "Chapeu", 1500);

@@ -4,15 +4,22 @@ import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
 import br.edu.ifpb.donodopedaco.controle.observador.OuvinteDaPartida;
 import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.DividaVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.ItemOferecido;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.OfertaDinheiro;
+import br.edu.ifpb.donodopedaco.controle.visao.OfertaPropriedade;
+import br.edu.ifpb.donodopedaco.controle.visao.PropostaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
 import br.edu.ifpb.donodopedaco.controle.visao.ResumoDoJogador;
 import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -20,6 +27,7 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
 
 /** Janela minima so para provar o contrato do controlador. A interface real substitui esta classe. */
 public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
@@ -40,6 +48,7 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
     private final JButton venderAoBanco = new JButton("Vender ao banco");
     private final JButton quitar = new JButton("Quitar dívida");
     private final JButton falencia = new JButton("Declarar falência");
+    private final JButton troca = new JButton("Propor troca");
     private final JLabel rotuloDeDivida = new JLabel();
     private final JList<String> listaDeCasas = new JList<>(modeloDeCasas);
 
@@ -68,6 +77,7 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         botoes.add(venderAoBanco);
         botoes.add(quitar);
         botoes.add(falencia);
+        botoes.add(troca);
 
         JPanel direita = new JPanel(new BorderLayout());
         JPanel topo = new JPanel(new GridLayout(2, 1));
@@ -95,12 +105,81 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         venderAoBanco.addActionListener(e -> executar(() -> controlador.venderAoBanco(casaSelecionada())));
         quitar.addActionListener(e -> executar(controlador::quitarDivida));
         falencia.addActionListener(e -> executar(controlador::declararFalencia));
+        troca.addActionListener(e -> executar(this::proporTroca));
         listaDeCasas.addListSelectionListener(e -> atualizarBotoesDePatrimonio());
     }
 
     private void executar(Runnable comando) {
         try {
             comando.run();
+        } catch (RuntimeException erro) {
+            registrar("ERRO: " + erro.getMessage());
+        }
+        atualizar();
+        responderSeHouverProposta();
+    }
+
+    /** Dialogo simples: destinatario, dinheiro e casa de cada lado (campos vazios ou 0 = nada). */
+    private void proporTroca() {
+        String proponente = controlador.jogadorDaVez().nome();
+        List<String> outros = new ArrayList<>();
+        for (JogadorVisao j : controlador.jogadores()) {
+            if (!j.falido() && !j.nome().equals(proponente)) {
+                outros.add(j.nome());
+            }
+        }
+        JComboBox<String> destinatario = new JComboBox<>(outros.toArray(new String[0]));
+        JTextField dinheiroOferecido = new JTextField("0");
+        JTextField casaOferecida = new JTextField();
+        JTextField dinheiroPedido = new JTextField("0");
+        JTextField casaPedida = new JTextField();
+        JPanel campos = new JPanel(new GridLayout(0, 2, 4, 4));
+        campos.add(new JLabel("Destinatário:"));
+        campos.add(destinatario);
+        campos.add(new JLabel("Você oferece (R$):"));
+        campos.add(dinheiroOferecido);
+        campos.add(new JLabel("Você oferece (casa nº):"));
+        campos.add(casaOferecida);
+        campos.add(new JLabel("Você pede (R$):"));
+        campos.add(dinheiroPedido);
+        campos.add(new JLabel("Você pede (casa nº):"));
+        campos.add(casaPedida);
+        int ok = JOptionPane.showConfirmDialog(this, campos, "Propor troca", JOptionPane.OK_CANCEL_OPTION);
+        if (ok != JOptionPane.OK_OPTION) {
+            return;
+        }
+        controlador.proporTroca((String) destinatario.getSelectedItem(),
+                itens(dinheiroOferecido.getText(), casaOferecida.getText()),
+                itens(dinheiroPedido.getText(), casaPedida.getText()));
+    }
+
+    private List<ItemOferecido> itens(String dinheiro, String casa) {
+        List<ItemOferecido> itens = new ArrayList<>();
+        if (!dinheiro.isBlank() && Integer.parseInt(dinheiro.trim()) > 0) {
+            itens.add(new OfertaDinheiro(Integer.parseInt(dinheiro.trim())));
+        }
+        if (!casa.isBlank()) {
+            itens.add(new OfertaPropriedade(Integer.parseInt(casa.trim())));
+        }
+        return itens;
+    }
+
+    /** O destinatario decide; depois que a resposta e dada a tela volta ao normal. */
+    private void responderSeHouverProposta() {
+        Optional<PropostaVisao> pendente = controlador.propostaPendente();
+        if (pendente.isEmpty()) {
+            return;
+        }
+        PropostaVisao p = pendente.get();
+        String texto = p.proponente() + " oferece " + String.join(" + ", p.oferece())
+                + " e pede " + String.join(" + ", p.pede()) + ".\nAceitar, " + p.destinatario() + "?";
+        int resposta = JOptionPane.showConfirmDialog(this, texto, "Proposta de troca", JOptionPane.YES_NO_OPTION);
+        try {
+            if (resposta == JOptionPane.YES_OPTION) {
+                controlador.aceitarProposta(p.destinatario());
+            } else {
+                controlador.recusarProposta(p.destinatario());
+            }
         } catch (RuntimeException erro) {
             registrar("ERRO: " + erro.getMessage());
         }
@@ -154,6 +233,7 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         quitar.setEnabled(fase == FaseDoTurno.AGUARDANDO_QUITACAO && divida.isPresent()
                 && daVez.saldo() >= divida.get().valor());
         falencia.setEnabled(fase == FaseDoTurno.AGUARDANDO_QUITACAO);
+        troca.setEnabled(controlador.podeNegociar());
         atualizarBotoesDePatrimonio();
     }
 
@@ -264,6 +344,27 @@ public class JanelaDeExemplo extends JFrame implements OuvinteDaPartida {
         }
         registrar(texto.toString());
         JOptionPane.showMessageDialog(this, texto.toString(), "Resultado", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    @Override
+    public void propostaFeita(PropostaVisao proposta) {
+        registrar(proposta.proponente() + " propôs a " + proposta.destinatario() + ": oferece "
+                + String.join(" + ", proposta.oferece()) + ", pede " + String.join(" + ", proposta.pede()));
+    }
+
+    @Override
+    public void propostaAceita(PropostaVisao proposta) {
+        registrar(proposta.destinatario() + " aceitou a proposta de " + proposta.proponente());
+    }
+
+    @Override
+    public void propostaRecusada(PropostaVisao proposta) {
+        registrar(proposta.destinatario() + " recusou a proposta de " + proposta.proponente());
+    }
+
+    @Override
+    public void propostaCancelada(PropostaVisao proposta, String motivo) {
+        registrar("Proposta de " + proposta.proponente() + " cancelada: " + motivo);
     }
 
     @Override

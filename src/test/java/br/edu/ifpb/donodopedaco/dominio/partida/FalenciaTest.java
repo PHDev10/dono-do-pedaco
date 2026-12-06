@@ -11,7 +11,7 @@ import br.edu.ifpb.donodopedaco.dominio.carta.CartaSaidaLivre;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class FalenciaTest extends BasePartidaTest {
+public class FalenciaTest extends BasePartidaTest {
 
     /** Ana, com 10 no bolso, deve R$ 16 de aluguel a Bruno (dono da casa 4). Tem o grupo Marrom melhorado e uma carta. */
     private void anaFalidaParaOBruno(int... maisDados) {

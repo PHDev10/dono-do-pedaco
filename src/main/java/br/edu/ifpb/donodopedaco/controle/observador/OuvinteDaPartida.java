@@ -2,6 +2,7 @@ package br.edu.ifpb.donodopedaco.controle.observador;
 
 import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.PropostaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
 import java.util.List;
 
@@ -68,6 +69,18 @@ public interface OuvinteDaPartida {
 
     /** credor e quem ficou com os bens do falido: nome do jogador ou "Banco". */
     default void jogadorFalido(JogadorVisao jogador, String credor) {
+    }
+
+    default void propostaFeita(PropostaVisao proposta) {
+    }
+
+    default void propostaAceita(PropostaVisao proposta) {
+    }
+
+    default void propostaRecusada(PropostaVisao proposta) {
+    }
+
+    default void propostaCancelada(PropostaVisao proposta, String motivo) {
     }
 
     /** Versao resumida, mantida por compatibilidade; disparada junto com a versao com resultado. */

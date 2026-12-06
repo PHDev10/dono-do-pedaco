@@ -17,13 +17,13 @@ public class Main {
             controlador.iniciarPartida(List.of(
                     new JogadorInicial("Ana", "Chapéu"),
                     new JogadorInicial("Bruno", "Carro"),
-                    new JogadorInicial("Carla", "Cachorro")), perguntarModoDeFim());
+                    new JogadorInicial("Carla", "Cachorro")), new Main().perguntarModoDeFim());
             new JanelaDeExemplo(controlador).setVisible(true);
         });
     }
 
     /** Campo simples: vazio = sem limite; um numero = limite de rodadas. */
-    private static ModoDeFim perguntarModoDeFim() {
+    private ModoDeFim perguntarModoDeFim() {
         String resposta = JOptionPane.showInputDialog(null,
                 "Limite de rodadas (deixe vazio para jogar sem limite):", "Dono do Pedaço",
                 JOptionPane.QUESTION_MESSAGE);

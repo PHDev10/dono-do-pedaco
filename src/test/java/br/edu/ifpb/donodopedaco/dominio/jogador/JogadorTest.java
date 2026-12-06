@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-class JogadorTest {
+public class JogadorTest {
 
     private final Jogador jogador = new Jogador("Ana", "Chapeu", 1500);
 

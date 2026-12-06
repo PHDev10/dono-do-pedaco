@@ -131,6 +131,14 @@ public class Jogador {
         return entregue;
     }
 
+    /** Entrega as ultimas n cartas de Saida livre (negociacao); o chamador valida a quantidade antes. */
+    public List<Carta> entregarCartasDeSaida(int quantidade) {
+        List<Carta> ultimas = cartasDeSaida.subList(cartasDeSaida.size() - quantidade, cartasDeSaida.size());
+        List<Carta> entregues = List.copyOf(ultimas);
+        ultimas.clear();
+        return entregues;
+    }
+
     public List<Carta> entregarCartasDeSaida() {
         List<Carta> entregues = List.copyOf(cartasDeSaida);
         cartasDeSaida.clear();

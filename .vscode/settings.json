@@ -1,0 +1,7 @@
+{
+  "java.import.maven.enabled": true,
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.compile.nullAnalysis.mode": "disabled",
+  "files.eol": "\n",
+  "files.encoding": "utf8"
+}
