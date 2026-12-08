@@ -18,7 +18,7 @@ public class Main {
                     new JogadorInicial("Ana", "Chapéu"),
                     new JogadorInicial("Bruno", "Carro"),
                     new JogadorInicial("Carla", "Cachorro")), new Main().perguntarModoDeFim());
-            new JanelaDeExemplo(controlador).setVisible(true);
+            new JanelaPrincipal(controlador).setVisible(true);
         });
     }
 
