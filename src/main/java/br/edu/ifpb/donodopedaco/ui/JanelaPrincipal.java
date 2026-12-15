@@ -1,28 +1,24 @@
 package br.edu.ifpb.donodopedaco.ui;
 
-import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.GridLayout;
 import java.lang.reflect.Method;
-import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
 import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
 import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
+import br.edu.ifpb.donodopedaco.ui.components.PainelComandos;
+import br.edu.ifpb.donodopedaco.ui.components.PainelHistorico;
+import br.edu.ifpb.donodopedaco.ui.components.PainelInformacoes;
+import br.edu.ifpb.donodopedaco.ui.components.PainelTabuleiro;
 
 public class JanelaPrincipal extends JFrame {
 
@@ -46,14 +42,24 @@ public class JanelaPrincipal extends JFrame {
     private JButton btnVenderMelhoria;
     private JButton btnVenderBanco;
 
+    private PainelInformacoes painelInformacoes;
+    private PainelHistorico painelHistorico;
+    private PainelComandos painelComandos;
+    private PainelTabuleiro painelTabuleiro;
+
     public JanelaPrincipal(ControladorDaPartida controlador) {
+        painelComandos = new PainelComandos(controlador, listaCasas);
+        painelHistorico = new PainelHistorico(areaLog);
+        painelInformacoes = new PainelInformacoes(listaCasas, listaJogadores);
+
+        painelTabuleiro = new PainelTabuleiro(painelComandos, painelHistorico, painelInformacoes, casas);
+
         if (controlador == null) {
             throw new IllegalArgumentException("O controlador da partida não pode ser nulo.");
         }
         this.controlador = controlador;
         configurarJanela();
-        criarCasas();
-        montarTabuleiro();
+        criarPainelTabuleiro();
         atualizarTela();
     }
 
@@ -65,128 +71,9 @@ public class JanelaPrincipal extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    private void criarCasas() {
-        for (int i = 0; i < casas.length; i++) {
-            JLabel casa = new JLabel(
-                    "<html><div style='text-align:center'>"
-                            + "<b>" + (i + 1) + "</b>"
-                            + "</div></html>",
-                    SwingConstants.CENTER);
-
-            casa.setOpaque(true);
-            casa.setBackground(new Color(245, 245, 235));
-            casa.setBorder(BorderFactory.createLineBorder(Color.BLACK));
-            casa.setFont(new Font("Arial", Font.PLAIN, 11));
-            casa.setPreferredSize(new Dimension(76, 66));
-            casa.setToolTipText("Posição " + (i + 1));
-
-            casas[i] = casa;
-        }
-    }
-
-    private void montarTabuleiro() {
-        JPanel tabuleiro = new JPanel(new GridBagLayout());
-        tabuleiro.setBackground(new Color(225, 225, 215));
-        GridBagConstraints c = new GridBagConstraints();
-        c.fill = GridBagConstraints.BOTH;
-        c.weightx = 1;
-        c.weighty = 1;
-
-        // Parte superior: casas 1 a 11.
-        for (int i = 0; i <= 10; i++)
-            adicionarCasa(tabuleiro, c, i, i, 0);
-        // Lateral direita: casas 12 a 20.
-        for (int i = 11; i <= 19; i++)
-            adicionarCasa(tabuleiro, c, i, 10, i - 10);
-        // Parte inferior, da direita para a esquerda: casas 21 a 31.
-        for (int i = 20; i <= 30; i++)
-            adicionarCasa(tabuleiro, c, i, 30 - i, 10);
-        // Lateral esquerda, de baixo para cima: casas 32 a 40.
-        for (int i = 31; i <= 39; i++)
-            adicionarCasa(tabuleiro, c, i, 0, 40 - i);
-
-        c.gridx = 1;
-        c.gridy = 1;
-        c.gridwidth = 9;
-        c.gridheight = 9;
-        c.weightx = 8;
-        c.weighty = 8;
-        tabuleiro.add(criarPainelCentral(), c);
-
-        setContentPane(tabuleiro);
-    }
-
-    private void adicionarCasa(JPanel tabuleiro, GridBagConstraints base, int indice, int x, int y) {
-        GridBagConstraints c = (GridBagConstraints) base.clone();
-        c.gridx = x;
-        c.gridy = y;
-        c.gridwidth = 1;
-        c.gridheight = 1;
-        c.weightx = 1;
-        c.weighty = 1;
-        tabuleiro.add(casas[indice], c);
-    }
-
-    private JPanel criarPainelCentral() {
-
-        JPanel comandos = new JPanel(new GridLayout(3, 3, 7, 7));
-
-        btnLancarDados = botao("Lançar dados", new String[] { "lancarDados" });
-        btnComprar = botao("Comprar", new String[] { "comprarPropriedade" });
-        btnRecusarCompra = botao("Recusar compra", new String[] { "recusarCompra" });
-        btnEncerrarTurno = botao("Encerrar turno", new String[] { "encerrarTurno" });
-        btnSairPrisao = botao("Sair da prisão", new String[] { "sairDaPrisao" });
-        btnUsarCarta = botao("Usar carta", new String[] { "usarCarta" });
-        btnConstruir = botao("Construir", new String[] { "construirMelhoria" });
-        btnVenderMelhoria = botao("Vender melhoria", new String[] { "venderMelhoria" });
-        btnVenderBanco = botao("Vender ao banco", new String[] { "venderAoBanco" });
-
-        comandos.add(btnLancarDados);
-        comandos.add(btnComprar);
-        comandos.add(btnRecusarCompra);
-        comandos.add(btnEncerrarTurno);
-        comandos.add(btnSairPrisao);
-        comandos.add(btnUsarCarta);
-        comandos.add(btnConstruir);
-        comandos.add(btnVenderMelhoria);
-        comandos.add(btnVenderBanco);
-
-        JPanel central = new JPanel(new BorderLayout(8, 8));
-        central.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        central.setBackground(new Color(238, 238, 238));
-
-        lblTurno.setFont(new Font("Arial", Font.BOLD, 18));
-        central.add(lblTurno, BorderLayout.NORTH);
-
-        JPanel listas = new JPanel(new GridLayout(1, 2, 8, 8));
-        JPanel painelCasas = new JPanel(new BorderLayout());
-        painelCasas.setBorder(BorderFactory.createTitledBorder("Casas / propriedades"));
-        painelCasas.add(new JScrollPane(listaCasas), BorderLayout.CENTER);
-        JPanel painelJogadores = new JPanel(new BorderLayout());
-        painelJogadores.setBorder(BorderFactory.createTitledBorder("Jogadores"));
-        painelJogadores.add(new JScrollPane(listaJogadores), BorderLayout.CENTER);
-        listas.add(painelCasas);
-        listas.add(painelJogadores);
-
-        JPanel meio = new JPanel(new BorderLayout(8, 8));
-        meio.add(comandos, BorderLayout.NORTH);
-        meio.add(listas, BorderLayout.CENTER);
-        central.add(meio, BorderLayout.CENTER);
-
-        areaLog.setEditable(false);
-        areaLog.setLineWrap(true);
-        areaLog.setWrapStyleWord(true);
-        areaLog.setRows(5);
-        JScrollPane scrollLog = new JScrollPane(areaLog);
-        scrollLog.setBorder(BorderFactory.createTitledBorder("Histórico da partida"));
-        central.add(scrollLog, BorderLayout.SOUTH);
-        return central;
-    }
-
-    private JButton botao(String texto, String[] nomesMetodos) {
-        JButton botao = new JButton(texto);
-        botao.addActionListener(e -> executarAcao(nomesMetodos));
-        return botao;
+    private void criarPainelTabuleiro() {
+        painelTabuleiro.criarCasas(casas);
+        painelTabuleiro.montarTabuleiro();
     }
 
     private void atualizarEstadoBotoes() {
@@ -229,6 +116,9 @@ public class JanelaPrincipal extends JFrame {
 
     private void executarAcao(String[] nomesMetodos) {
         try {
+
+            painelComandos.setIndex(listaCasas::getSelectedIndex);
+
             boolean executou = false;
             for (String nome : nomesMetodos) {
                 Method metodo = localizarMetodo(nome);
