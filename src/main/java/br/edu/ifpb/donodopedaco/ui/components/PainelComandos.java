@@ -1,117 +1,139 @@
 package br.edu.ifpb.donodopedaco.ui.components;
 
 import java.awt.GridLayout;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
 import javax.swing.JButton;
-import javax.swing.JList;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
-import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
+import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
 
-public class PainelComandos {
-    private JButton btnLancarDados;
-    private JButton btnComprar;
-    private JButton btnRecusarCompra;
-    private JButton btnEncerrarTurno;
-    private JButton btnSairPrisao;
-    private JButton btnUsarCarta;
-    private JButton btnConstruir;
-    private JButton btnVenderMelhoria;
-    private JButton btnVenderBanco;
+/**
+ * Reúne os comandos disponíveis na interface.
+ *
+ * As ações são delegadas ao ControladorDaPartida. O executor recebido pela
+ * janela centraliza tratamento de erros e atualização da tela.
+ */
+public class PainelComandos extends JPanel {
 
-    private JList<String> listaCasas;
-
-    private ControladorDaPartida controlador = new ControladorDaPartida();
-
-    private IntSupplier index;
-
-    public PainelComandos(ControladorDaPartida controlador, JList<String> listaCasas) {
-        this.controlador = controlador;
-        this.listaCasas = listaCasas;
+    /**
+     * Porta de comandos consumida pela interface. A implementação concreta
+     * adapta as operações do controlador da partida.
+     */
+    public interface Acoes {
+        void lancarDados();
+        void comprarPropriedade();
+        void recusarCompra();
+        void encerrarTurno();
+        void pagarFianca();
+        void usarCartaDeSaida();
+        void construir(int indiceCasa);
+        void venderMelhoria(int indiceCasa);
+        void venderAoBanco(int indiceCasa);
     }
 
-    public void setIndex(IntSupplier index) {
-        this.index = index;
+    private final JButton btnLancarDados;
+    private final JButton btnComprar;
+    private final JButton btnRecusarCompra;
+    private final JButton btnEncerrarTurno;
+    private final JButton btnPagarFianca;
+    private final JButton btnUsarCarta;
+    private final JButton btnConstruir;
+    private final JButton btnVenderMelhoria;
+    private final JButton btnVenderBanco;
+
+    private final IntSupplier obterCasaSelecionada;
+    private final Consumer<Runnable> executorDeAcoes;
+
+    public PainelComandos(
+            Acoes acoes,
+            IntSupplier obterCasaSelecionada,
+            Consumer<Runnable> executorDeAcoes) {
+
+        super(new GridLayout(3, 3, 7, 7));
+
+        if (acoes == null || obterCasaSelecionada == null || executorDeAcoes == null) {
+            throw new IllegalArgumentException("As dependências do painel de comandos são obrigatórias.");
+        }
+
+        this.obterCasaSelecionada = obterCasaSelecionada;
+        this.executorDeAcoes = executorDeAcoes;
+
+        btnLancarDados = criarBotao("Lançar dados", acoes::lancarDados);
+        btnComprar = criarBotao("Comprar", acoes::comprarPropriedade);
+        btnRecusarCompra = criarBotao("Recusar compra", acoes::recusarCompra);
+        btnEncerrarTurno = criarBotao("Encerrar turno", acoes::encerrarTurno);
+        btnPagarFianca = criarBotao("Pagar fiança", acoes::pagarFianca);
+        btnUsarCarta = criarBotao("Usar carta", acoes::usarCartaDeSaida);
+        btnConstruir = criarBotaoComCasa("Construir", acoes::construir);
+        btnVenderMelhoria = criarBotaoComCasa("Vender melhoria", acoes::venderMelhoria);
+        btnVenderBanco = criarBotaoComCasa("Vender ao banco", acoes::venderAoBanco);
+
+        add(btnLancarDados);
+        add(btnComprar);
+        add(btnRecusarCompra);
+        add(btnEncerrarTurno);
+        add(btnPagarFianca);
+        add(btnUsarCarta);
+        add(btnConstruir);
+        add(btnVenderMelhoria);
+        add(btnVenderBanco);
+
+        desabilitarAcoes();
     }
 
-    public IntSupplier getIndex() {
-        return index;
-    }
-
-    private JButton botaoComSelecao(String texto, IntSupplier obterIndice,
-            java.util.function.IntConsumer acao) {
+    private JButton criarBotao(String texto, Runnable acao) {
         JButton botao = new JButton(texto);
+        botao.addActionListener(evento -> executorDeAcoes.accept(acao));
+        return botao;
+    }
 
-        botao.addActionListener(e -> {
-            try {
-                int indice = obterIndice.getAsInt();
-
-                if (indice < 0) {
-                    JOptionPane.showMessageDialog(
-                            null,
-                            "Selecione uma casa primeiro!",
-                            "Atenção",
-                            JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-
-                acao.accept(indice);
-
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(
-                        null,
-                        ex.getMessage(),
-                        "Ação não realizada",
-                        JOptionPane.WARNING_MESSAGE);
+    private JButton criarBotaoComCasa(String texto, IntConsumer acao) {
+        JButton botao = new JButton(texto);
+        botao.addActionListener(evento -> {
+            int indice = obterCasaSelecionada.getAsInt();
+            if (indice < 0) {
+                executorDeAcoes.accept(() -> {
+                    throw new IllegalStateException("Selecione uma casa primeiro.");
+                });
+                return;
             }
+            executorDeAcoes.accept(() -> acao.accept(indice));
         });
-
         return botao;
     }
 
-    public JPanel criarComandos() {
-        JPanel comandos = new JPanel(new GridLayout(3, 3, 7, 7));
+    public void atualizarEstado(
+            FaseDoTurno fase,
+            boolean podePagarFianca,
+            boolean podeUsarCarta,
+            boolean podeConstruir,
+            boolean podeVenderMelhoria,
+            boolean podeVenderAoBanco) {
 
-        btnLancarDados = botao("Lançar dados", controlador::lancarDados);
-        btnComprar = botao("Comprar", controlador::comprarPropriedade);
-        btnRecusarCompra = botao("Recusar compra", controlador::recusarCompra);
-        btnEncerrarTurno = botao("Encerrar turno", controlador::encerrarTurno);
-        btnSairPrisao = botao("Sair da prisão", controlador::pagarFianca);
-        btnUsarCarta = botao("Usar carta", controlador::usarCartaDeSaida);
-        btnConstruir = botaoComSelecao(
-                "Construir",
-                listaCasas::getSelectedIndex,
-                controlador::construir);
+        btnLancarDados.setEnabled(fase == FaseDoTurno.AGUARDANDO_DADOS);
+        btnComprar.setEnabled(fase == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA);
+        btnRecusarCompra.setEnabled(fase == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA);
+        btnEncerrarTurno.setEnabled(fase == FaseDoTurno.AGUARDANDO_FIM_DO_TURNO);
 
-        btnVenderMelhoria = botaoComSelecao(
-                "Vender melhoria",
-                listaCasas::getSelectedIndex,
-                controlador::venderMelhoria);
-
-        btnVenderBanco = botaoComSelecao(
-                "Vender ao banco",
-                listaCasas::getSelectedIndex,
-                controlador::venderAoBanco);
-
-        comandos.add(btnLancarDados);
-        comandos.add(btnComprar);
-        comandos.add(btnRecusarCompra);
-        comandos.add(btnEncerrarTurno);
-        comandos.add(btnSairPrisao);
-        comandos.add(btnUsarCarta);
-        comandos.add(btnConstruir);
-        comandos.add(btnVenderMelhoria);
-        comandos.add(btnVenderBanco);
-
-        return comandos;
+        btnPagarFianca.setEnabled(podePagarFianca);
+        btnUsarCarta.setEnabled(podeUsarCarta);
+        btnConstruir.setEnabled(podeConstruir);
+        btnVenderMelhoria.setEnabled(podeVenderMelhoria);
+        btnVenderBanco.setEnabled(podeVenderAoBanco);
     }
 
-    private JButton botao(String texto, Runnable acao) {
-        JButton botao = new JButton(texto);
-        botao.addActionListener(e -> acao.run());
-        return botao;
+    private void desabilitarAcoes() {
+        btnLancarDados.setEnabled(false);
+        btnComprar.setEnabled(false);
+        btnRecusarCompra.setEnabled(false);
+        btnEncerrarTurno.setEnabled(false);
+        btnPagarFianca.setEnabled(false);
+        btnUsarCarta.setEnabled(false);
+        btnConstruir.setEnabled(false);
+        btnVenderMelhoria.setEnabled(false);
+        btnVenderBanco.setEnabled(false);
     }
-
 }

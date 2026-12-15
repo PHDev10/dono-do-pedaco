@@ -3,25 +3,56 @@ package br.edu.ifpb.donodopedaco.ui.components;
 import java.awt.BorderLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.util.List;
+import java.util.Optional;
+
 import javax.swing.BorderFactory;
+import javax.swing.DefaultListModel;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
+import javax.swing.event.ListSelectionListener;
 
-public class PainelInformacoes {
-    private JList<String> listaCasas;
-    private JList<String> listaJogadores;
+import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.DividaVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
 
-    public PainelInformacoes(JList<String> listaCasas, JList<String> listaJogadores) {
-        this.listaCasas = listaCasas;
-        this.listaJogadores = listaJogadores;
+/**
+ * Apresenta os dados da partida. Mantém os modelos e listas sob seu próprio
+ * controle, evitando que a janela principal manipule componentes internos.
+ */
+public class PainelInformacoes extends JPanel {
+
+    private final DefaultListModel<String> modeloCasas = new DefaultListModel<>();
+    private final DefaultListModel<String> modeloJogadores = new DefaultListModel<>();
+    private final JList<String> listaCasas = new JList<>(modeloCasas);
+    private final JList<String> listaJogadores = new JList<>(modeloJogadores);
+
+    private final JLabel rotuloTurno = new JLabel("Aguardando partida...", SwingConstants.CENTER);
+    private final JLabel rotuloDivida = new JLabel("Sem dívidas pendentes", SwingConstants.CENTER);
+
+    private boolean atualizandoListas;
+
+    public PainelInformacoes() {
+        super(new BorderLayout(8, 8));
+        configurarComponentes();
     }
 
-    private JLabel lblTurno = new JLabel("Aguardando partida...", SwingConstants.CENTER);
+    private void configurarComponentes() {
+        rotuloTurno.setFont(new Font("Arial", Font.BOLD, 18));
+        rotuloDivida.setFont(new Font("Arial", Font.PLAIN, 12));
 
-    public JPanel criarPainelInformacoes() {
+        JPanel topo = new JPanel(new GridLayout(2, 1, 4, 4));
+        topo.add(rotuloTurno);
+        topo.add(rotuloDivida);
+
+        listaCasas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        listaJogadores.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
         JPanel painelCasas = new JPanel(new BorderLayout());
         painelCasas.setBorder(BorderFactory.createTitledBorder("Casas / propriedades"));
         painelCasas.add(new JScrollPane(listaCasas), BorderLayout.CENTER);
@@ -34,12 +65,79 @@ public class PainelInformacoes {
         listas.add(painelCasas);
         listas.add(painelJogadores);
 
-        return listas;
+        add(topo, BorderLayout.NORTH);
+        add(listas, BorderLayout.CENTER);
     }
 
-    public JLabel criarPainelTurno() {
-        lblTurno.setFont(new Font("Arial", Font.BOLD, 18));
+    public void atualizar(
+            List<CasaVisao> casas,
+            List<JogadorVisao> jogadores,
+            JogadorVisao jogadorDaVez,
+            int rodada,
+            FaseDoTurno fase,
+            Optional<DividaVisao> divida) {
 
-        return lblTurno;
+        int indiceSelecionado = getCasaSelecionada();
+
+        atualizandoListas = true;
+        try {
+            modeloCasas.clear();
+            for (CasaVisao casa : casas) {
+                modeloCasas.addElement(formatarCasa(casa));
+            }
+
+            modeloJogadores.clear();
+            for (JogadorVisao jogador : jogadores) {
+                modeloJogadores.addElement(formatarJogador(jogador));
+            }
+
+            if (indiceSelecionado >= 0 && indiceSelecionado < modeloCasas.size()) {
+                listaCasas.setSelectedIndex(indiceSelecionado);
+            } else {
+                listaCasas.clearSelection();
+            }
+        } finally {
+            atualizandoListas = false;
+        }
+
+        rotuloTurno.setText(
+                "Rodada " + rodada + " - vez de " + jogadorDaVez.nome() + " - fase " + fase);
+
+        rotuloDivida.setText(divida
+                .map(d -> "Dívida: " + d.devedor() + " deve R$ " + d.valor() + " a " + d.credor())
+                .orElse("Sem dívidas pendentes"));
+    }
+
+    private String formatarCasa(CasaVisao casa) {
+        String dono = casa.dono() == null ? "" : " (dono: " + casa.dono() + ")";
+        String preco = casa.preco() > 0 ? " R$ " + casa.preco() : "";
+        String melhoria = casa.nivelDeMelhoria() > 0
+                ? " [nível " + casa.nivelDeMelhoria() + "]"
+                : "";
+
+        return casa.indice() + " - " + casa.nome() + " [" + casa.tipo() + "]"
+                + preco + dono + melhoria;
+    }
+
+    private String formatarJogador(JogadorVisao jogador) {
+        return jogador.nome() + " (" + jogador.personagem() + ") R$ " + jogador.saldo()
+                + " - casa " + jogador.posicao()
+                + (jogador.preso() ? " [PRESO]" : "")
+                + (jogador.cartasDeSaida() > 0
+                        ? " [carta de saída x" + jogador.cartasDeSaida() + "]"
+                        : "")
+                + (jogador.falido() ? " [FALIDO]" : "");
+    }
+
+    public int getCasaSelecionada() {
+        return listaCasas.getSelectedIndex();
+    }
+
+    public void adicionarOuvinteDeSelecao(ListSelectionListener ouvinte) {
+        listaCasas.addListSelectionListener(ouvinte);
+    }
+
+    public boolean estaAtualizandoListas() {
+        return atualizandoListas;
     }
 }

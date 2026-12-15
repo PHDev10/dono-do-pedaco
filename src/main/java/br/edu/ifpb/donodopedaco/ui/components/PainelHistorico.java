@@ -1,24 +1,37 @@
 package br.edu.ifpb.donodopedaco.ui.components;
 
+import java.awt.BorderLayout;
 import javax.swing.BorderFactory;
+import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
-public class PainelHistorico {
-    private JTextArea areaLog;
+/**
+ * Componente responsável exclusivamente pela apresentação do histórico.
+ */
+public class PainelHistorico extends JPanel {
 
-    public PainelHistorico(JTextArea areaLog) {
-        this.areaLog = areaLog;
+    private final JTextArea areaHistorico;
+
+    public PainelHistorico() {
+        super(new BorderLayout());
+
+        areaHistorico = new JTextArea(5, 40);
+        areaHistorico.setEditable(false);
+        areaHistorico.setLineWrap(true);
+        areaHistorico.setWrapStyleWord(true);
+
+        JScrollPane rolagem = new JScrollPane(areaHistorico);
+        rolagem.setBorder(BorderFactory.createTitledBorder("Histórico da partida"));
+        add(rolagem, BorderLayout.CENTER);
     }
 
-    public JScrollPane criarPainelHistorico() {
-        areaLog.setEditable(false);
-        areaLog.setLineWrap(true);
-        areaLog.setWrapStyleWord(true);
-        areaLog.setRows(5);
-        JScrollPane scrollLog = new JScrollPane(areaLog);
-        scrollLog.setBorder(BorderFactory.createTitledBorder("Histórico da partida"));
+    public void registrar(String mensagem) {
+        areaHistorico.append(mensagem + System.lineSeparator());
+        areaHistorico.setCaretPosition(areaHistorico.getDocument().getLength());
+    }
 
-        return scrollLog;
+    public void limpar() {
+        areaHistorico.setText("");
     }
 }
