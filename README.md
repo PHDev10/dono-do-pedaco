@@ -4,7 +4,7 @@ Jogo de tabuleiro digital inspirado no clássico Monopoly (Banco Imobiliário). 
 
 Projeto acadêmico da disciplina Padrões de Projeto de Software, do curso de Tecnologia em Sistemas para Internet (IFPB, Campus Guarabira). Não tem fins comerciais nem vínculo com os detentores das marcas Monopoly ou Banco Imobiliário.
 
-> **Status:** versão funcional. A lógica do jogo está completa e testada; a interface Swing de exemplo serve para experimentar, e a interface definitiva está em construção.
+> **Status:** versão funcional. A lógica do jogo está completa e testada; a interface Swing permite jogar partidas completas.
 
 ## Funcionalidades
 
@@ -35,12 +35,14 @@ Requisitos: JDK 21 e Maven.
 
 ```
 mvn test                # executa os testes (veja "Executando os testes")
-mvn compile exec:java   # abre a janela de exemplo
+mvn compile exec:java   # abre o jogo
 ```
+
+Ao abrir o jogo, um diálogo inicial pede de 2 a 6 jogadores (nomes e personagens já vêm preenchidos) e o modo de fim: sem limite ou com um limite de rodadas.
 
 ### Executando os testes
 
-Há três formas, todas com o mesmo resultado (hoje, 167 testes):
+Há três formas, todas com o mesmo resultado (hoje, 173 testes):
 
 1. **Maven:** `mvn test`. Se aparecer "Nothing to compile", use `mvn clean test`.
 2. **Executor de testes** (não depende do painel do VS Code; imprime cada teste com `[OK]` ou `[FALHOU]` e um resumo):

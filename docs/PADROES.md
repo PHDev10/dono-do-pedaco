@@ -4,7 +4,7 @@ Pacote base: `br.edu.ifpb.donodopedaco`. Os caminhos abaixo são relativos a `sr
 
 ## 1. Visão geral da arquitetura
 
-O projeto tem três camadas. A **interface** (`ui`, Swing) só conversa com o **controle** (`ControladorDaPartida`), que recebe comandos, delega ao **domínio** e devolve apenas visões imutáveis (`records`) e eventos (Observer). O domínio não conhece o controle nem a interface, e não usa Swing. Dentro do domínio, cada pacote tem uma responsabilidade: dados, jogador, tabuleiro, propriedade, aluguel, carta, dívida, negociação e partida.
+O projeto tem três camadas. A **interface** (`ui`, Swing) só conversa com o **controle** (`ControladorDaPartida`), além de poucos tipos de valor de `dominio.partida` (as fases, os modos de fim e as exceções). O controle recebe comandos, delega ao **domínio** e devolve apenas visões imutáveis (`records`) e eventos (Observer). O domínio não conhece o controle nem a interface, e não usa Swing. Dentro do domínio, cada pacote tem uma responsabilidade: dados, jogador, tabuleiro, propriedade, aluguel, carta, dívida, negociação e partida.
 
 ```
    ui (Swing)
@@ -22,7 +22,7 @@ O projeto tem três camadas. A **interface** (`ui`, Swing) só conversa com o **
      '-- dominio.dados        (dados e duplas)
 ```
 
-Há um ciclo entre alguns pacotes do domínio (por exemplo `partida` conhece `jogador`, e `jogador` usa `ContextoDaJogada`, que fica em `partida`). Ele foi aceito conscientemente: separar tudo exigiria interfaces extras sem ganho real em um projeto deste tamanho. O que **não** existe é dependência do domínio para `controle` ou `ui`.
+Há um ciclo entre alguns pacotes do domínio (por exemplo, `partida` usa `jogador`, e `jogador`, em `RegrasDaPrisao`, usa `EventosDaPartida`, que fica em `partida`). Ele foi aceito conscientemente: separar tudo exigiria interfaces extras sem ganho real em um projeto deste tamanho. O que **não** existe é dependência do domínio para `controle` ou `ui`.
 
 ## 2. Padrões aplicados
 
@@ -38,6 +38,7 @@ Há um ciclo entre alguns pacotes do domínio (por exemplo `partida` conhece `jo
 | **Pure Fabrication** | GRASP | `dominio/carta/Baralho.java`; `dominio/negociacao/GerenteDeNegociacao.java`; `dominio/propriedade/GestaoDePatrimonio.java`; `dominio/divida/ProcessoDeFalencia.java`; `dominio/partida/OrdemDosTurnos.java`; `dominio/partida/ControleDeFase.java` | Conceitos que não existem no jogo de tabuleiro, mas mantêm as classes de domínio coesas | Evitam encher `Partida` e `Jogador` de código; cada classe tem uma responsabilidade clara |
 | **Dependency Inversion** | SOLID | `dominio/dados/Dados.java` (`DadosAleatorios`); `dominio/carta/Embaralhador.java` (`EmbaralhadorAleatorio`); `dominio/jogador/SaidaDaPrisao.java`; `dominio/partida/ContextoDaJogada.java` | Código de alto nível dependendo de detalhes (`Random`, `Partida` inteira) | Os testes e a simulação injetam dados e baralho determinísticos; casas, cartas e prisão dependem de uma interface pequena em vez da `Partida` |
 | **Baixo acoplamento / Alta coesão** | GRASP | `dominio/partida/ContextoDaJogada.java` e `JogadaEmAndamento`; `controle/visao/*`; `dominio/partida/AcoesDePatrimonio.java` e `AcoesDeNegociacao.java` | Mudar uma parte sem quebrar as outras | Casas e cartas só veem o contexto da jogada; a UI só vê visões imutáveis; a `Partida` compõe classes pequenas em vez de acumular tudo |
+| **Adapter e Observer na interface** | GoF | `ui/AcoesDaPartida.java` (Adapter); `ui/ObservadorVisualDaPartida.java` (Observer) | Ligar os botões Swing ao controlador e atualizar a tela quando algo acontece | `PainelComandos` depende só da porta `Acoes`, que o Adapter implementa sobre o `ControladorDaPartida`; o Observer transforma os eventos em histórico e pede a atualização. Os diálogos ficam atrás de `DialogosDaPartida`, o que permite testar a janela sem abrir telas |
 
 ### Como o projeto atende ao Aberto/Fechado (OCP), passo a passo
 
