@@ -1,13 +1,12 @@
 package br.edu.ifpb.donodopedaco.ui;
 
 import java.awt.Component;
-import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
 import javax.swing.JFrame;
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.event.ListSelectionEvent;
 
@@ -43,6 +42,7 @@ public class JanelaPrincipal extends JFrame {
     private final PainelComandos painelComandos;
     private final PainelTabuleiro painelTabuleiro;
 
+    private final DialogosDaPartida dialogos;
     private final CoordenadorDeDialogos coordenadorDeDialogos;
 
     private boolean atualizandoTela;
@@ -64,13 +64,14 @@ public class JanelaPrincipal extends JFrame {
         painelInformacoes = new PainelInformacoes();
         painelHistorico = new PainelHistorico();
 
-        DialogosDaPartida dialogos = criarDialogos.apply(this);
+        dialogos = criarDialogos.apply(this);
         coordenadorDeDialogos = new CoordenadorDeDialogos(controlador, dialogos, this::executarAcao);
 
         painelComandos = new PainelComandos(
                 new AcoesDaPartida(controlador, dialogos),
                 painelInformacoes::getCasaSelecionada,
-                this::executarAcao);
+                this::executarAcao,
+                coordenadorDeDialogos::perguntarNovamente);
 
         painelTabuleiro = new PainelTabuleiro(
                 painelComandos,
@@ -88,8 +89,10 @@ public class JanelaPrincipal extends JFrame {
 
     private void configurarJanela() {
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setMinimumSize(new Dimension(1050, 850));
-        setSize(1200, 950);
+        DimensionamentoDaJanela.Tamanho tamanho = new DimensionamentoDaJanela()
+                .calcular(GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds());
+        setMinimumSize(tamanho.minimo());
+        setSize(tamanho.inicial());
         setLocationRelativeTo(null);
         setContentPane(painelTabuleiro);
     }
@@ -124,11 +127,7 @@ public class JanelaPrincipal extends JFrame {
                     : erro.getMessage();
 
             registrar("Ação não realizada: " + mensagem);
-            JOptionPane.showMessageDialog(
-                    this,
-                    mensagem,
-                    "Ação não realizada",
-                    JOptionPane.WARNING_MESSAGE);
+            dialogos.avisarAcaoNaoRealizada(mensagem);
         } finally {
             atualizarTela();
         }
@@ -164,7 +163,7 @@ public class JanelaPrincipal extends JFrame {
                     divida);
 
             painelTabuleiro.atualizarPosicoes(jogadores);
-            atualizarEstadoDosComandos(jogadorDaVez, fase);
+            atualizarEstadoDosComandos(fase);
         } catch (RuntimeException erro) {
             registrar("Não foi possível atualizar a interface: " + erro.getMessage());
         } finally {
@@ -180,15 +179,13 @@ public class JanelaPrincipal extends JFrame {
         }
 
         try {
-            atualizarEstadoDosComandos(
-                    controlador.jogadorDaVez(),
-                    controlador.faseAtual());
+            atualizarEstadoDosComandos(controlador.faseAtual());
         } catch (RuntimeException erro) {
             registrar("Não foi possível atualizar os comandos: " + erro.getMessage());
         }
     }
 
-    private void atualizarEstadoDosComandos(JogadorVisao jogadorDaVez, FaseDoTurno fase) {
+    private void atualizarEstadoDosComandos(FaseDoTurno fase) {
         int indiceCasa = painelInformacoes.getCasaSelecionada();
         boolean existeSelecao = indiceCasa >= 0;
 
@@ -196,20 +193,14 @@ public class JanelaPrincipal extends JFrame {
         boolean podeVenderMelhoria = existeSelecao && controlador.podeVenderMelhoria(indiceCasa);
         boolean podeVenderAoBanco = existeSelecao && controlador.podeVenderAoBanco(indiceCasa);
 
-        boolean podePagarFianca = fase == FaseDoTurno.AGUARDANDO_DADOS && jogadorDaVez.preso();
-        boolean podeUsarCarta = podePagarFianca && jogadorDaVez.cartasDeSaida() > 0;
-
-        boolean podeQuitar = fase == FaseDoTurno.AGUARDANDO_QUITACAO
-                && controlador.dividaPendente().map(d -> jogadorDaVez.saldo() >= d.valor()).orElse(false);
-
         painelComandos.atualizarEstado(new EstadoDosComandos(
                 fase,
-                podePagarFianca,
-                podeUsarCarta,
+                controlador.podePagarFianca(),
+                controlador.podeUsarCartaDeSaida(),
                 podeConstruir,
                 podeVenderMelhoria,
                 podeVenderAoBanco,
-                podeQuitar,
+                controlador.podeQuitarDivida(),
                 controlador.podeNegociar()));
     }
 

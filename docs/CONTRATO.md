@@ -71,15 +71,17 @@ Consultas: `jogadores()`, `casas()`, `jogadorDaVez()`, `faseAtual()`, `dividaPen
 
 Consultas de patrimônio (nunca lançam por regra; devolvem `false`/`0`): `podeConstruir(indice)`, `podeVenderMelhoria(indice)`, `podeVenderAoBanco(indice)` e `valorDeVendaAoBanco(indice)` (0 se a casa não é do jogador da vez). Todas valem para o jogador da vez e retornam `false` fora das fases `AGUARDANDO_DADOS` e `AGUARDANDO_FIM_DO_TURNO`; `podeVenderMelhoria` e `podeVenderAoBanco` também valem em `AGUARDANDO_QUITACAO`.
 
+Consultas de prisão e dívida (valem para o jogador da vez, usam a mesma checagem do comando e devolvem `false` fora da fase, sem lançar exceção por regra): `podePagarFianca()` (preso, em `AGUARDANDO_DADOS` e com saldo de pelo menos R$ 50), `podeUsarCartaDeSaida()` (preso, em `AGUARDANDO_DADOS` e com carta) e `podeQuitarDivida()` (em `AGUARDANDO_QUITACAO` e com saldo que cobre a dívida atual). A interface habilita os botões só por elas, sem recalcular regras.
+
 ## Fases do turno
 
 | Fase | Botões habilitados | Próxima fase |
 |---|---|---|
-| `AGUARDANDO_DADOS` | Lançar | `AGUARDANDO_DECISAO_DE_COMPRA` se caiu em propriedade livre e tem saldo; senão `AGUARDANDO_FIM_DO_TURNO` |
+| `AGUARDANDO_DADOS` | Lançar; Pagar fiança e Usar carta, se as consultas permitirem | `AGUARDANDO_DECISAO_DE_COMPRA` se caiu em propriedade livre e tem saldo; senão `AGUARDANDO_FIM_DO_TURNO` |
 | `AGUARDANDO_DECISAO_DE_COMPRA` | Comprar, Recusar | `AGUARDANDO_FIM_DO_TURNO` |
 | `AGUARDANDO_FIM_DO_TURNO` | Encerrar turno | `AGUARDANDO_DADOS` (próximo jogador, ou o mesmo se tirou dupla) |
 | `AGUARDANDO_QUITACAO` | Quitar dívida, Declarar falência, Vender melhoria, Vender ao banco | `AGUARDANDO_DECISAO_DE_COMPRA` ou `AGUARDANDO_FIM_DO_TURNO` quando a fila de dívidas esvazia (a mesma de antes da dívida); passa a vez se declarou falência |
-| `AGUARDANDO_RESPOSTA_DE_PROPOSTA` | Aceitar, Recusar (destinatário); Cancelar (proponente) | a fase em que estava antes da proposta |
+| `AGUARDANDO_RESPOSTA_DE_PROPOSTA` | Responder proposta (destinatário: abre Aceitar, Recusar ou Decidir depois); Cancelar proposta (proponente) | a fase em que estava antes da proposta |
 | `FIM_DE_PARTIDA` | nenhum | final; todo comando lança `ComandoForaDeFaseException` |
 
 ## Eventos (`OuvinteDaPartida`, todos `default` vazios)
@@ -178,6 +180,7 @@ A Prisão (7) é só visita para quem passa; quem é preso fica nessa casa.
 ## Negociação entre jogadores
 
 - Só o jogador da vez propõe, em `AGUARDANDO_DADOS`, `AGUARDANDO_FIM_DO_TURNO` e `AGUARDANDO_QUITACAO` (o devedor pode vender propriedade a outro jogador; a dívida continua pendente e só sai com `quitarDivida()`). Não vale em `AGUARDANDO_DECISAO_DE_COMPRA`, `AGUARDANDO_RESPOSTA_DE_PROPOSTA` nem `FIM_DE_PARTIDA`. Preso pode negociar.
+- Na interface, a pergunta ao destinatário aparece sozinha uma vez por proposta. "Decidir depois" (ou fechar o diálogo) deixa a proposta pendente, e o botão "Responder proposta" abre a pergunta de novo, quantas vezes for preciso. O proponente ainda pode cancelar.
 - Uma proposta pendente por vez. O destinatário é outro jogador não falido. É preciso ao menos um item de cada lado, sem item repetido no mesmo lado (um item de dinheiro, um de cartas e propriedades distintas).
 - Cada um só entrega o que tem: saldo, propriedade própria, cartas de Saída livre. Valor e quantidade positivos.
 - **Propriedade com melhorias não entra na troca**, nem nenhum terreno de um grupo em que algum terreno tenha melhorias: venda as melhorias antes.
@@ -217,7 +220,7 @@ Comerciais e empresas não aceitam melhorias e seu aluguel não mudou; podem ser
 Todas aditivas (a UI antiga continua compilando):
 
 1. Novos comandos: `proporTroca(...)`, `aceitarProposta(nome)`, `recusarProposta(nome)`, `cancelarProposta()`.
-2. Novas consultas: `propostaPendente()` e `podeNegociar()`.
+2. Novas consultas: `propostaPendente()`, `podeNegociar()`, `podePagarFianca()`, `podeUsarCartaDeSaida()` e `podeQuitarDivida()`.
 3. Nova fase `AGUARDANDO_RESPOSTA_DE_PROPOSTA`. Quem tem um `switch` sobre `FaseDoTurno` deve tratá-la.
 4. Novas visões em `controle.visao`: `PropostaVisao`, `ItemOferecido`, `OfertaDinheiro`, `OfertaPropriedade`, `OfertaCartaDeSaida`.
 5. Novos eventos (default): `propostaFeita`, `propostaAceita`, `propostaRecusada`, `propostaCancelada`.

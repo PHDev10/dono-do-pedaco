@@ -90,6 +90,20 @@ public class Partida {
         jogadorDaVez().usarCartaDeSaida(prisao);
     }
 
+    // --- consultas de prisao e divida: mesma regra do comando, sem lancar excecao ---
+
+    public boolean podePagarFianca() {
+        return fase.atual() == FaseDoTurno.AGUARDANDO_DADOS && jogadorDaVez().podePagarFianca();
+    }
+
+    public boolean podeUsarCartaDeSaida() {
+        return fase.atual() == FaseDoTurno.AGUARDANDO_DADOS && jogadorDaVez().podeUsarCartaDeSaida();
+    }
+
+    public boolean podeQuitarDivida() {
+        return fase.atual() == FaseDoTurno.AGUARDANDO_QUITACAO && dividas.podeQuitarAtual();
+    }
+
     public void comprarPropriedade() {
         fase.exigir("comprarPropriedade", FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA);
         Jogador jogador = jogadorDaVez();

@@ -133,6 +133,21 @@ public class ControladorDaPartida {
         return partidaIniciada().podeNegociar();
     }
 
+    /** True se pagarFianca() funcionaria agora: jogador da vez preso, antes de lancar e com saldo. */
+    public boolean podePagarFianca() {
+        return partidaIniciada().podePagarFianca();
+    }
+
+    /** True se usarCartaDeSaida() funcionaria agora: jogador da vez preso, antes de lancar e com carta. */
+    public boolean podeUsarCartaDeSaida() {
+        return partidaIniciada().podeUsarCartaDeSaida();
+    }
+
+    /** True se quitarDivida() funcionaria agora: ha divida pendente e o saldo a cobre. */
+    public boolean podeQuitarDivida() {
+        return partidaIniciada().podeQuitarDivida();
+    }
+
     public void construir(int indiceDaCasa) {
         partidaIniciada().construir(indiceDaCasa);
     }

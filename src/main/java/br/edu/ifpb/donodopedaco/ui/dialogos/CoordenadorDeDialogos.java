@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 /**
  * Decide, depois que um comando terminou, qual diálogo mostrar: a resposta de uma proposta (uma vez por
  * proposta) e o resultado final (uma única vez). Nunca é chamado de dentro de um evento do Observer.
+ * Quem deixou para depois responde quando quiser por {@link #perguntarNovamente()}.
  */
 public class CoordenadorDeDialogos {
 
@@ -37,12 +38,20 @@ public class CoordenadorDeDialogos {
         }
     }
 
+    /** Reabre a pergunta da proposta pendente, a pedido do usuário; sem proposta, não faz nada. */
+    public void perguntarNovamente() {
+        controlador.propostaPendente().ifPresent(proposta -> {
+            propostaJaPerguntada = true;
+            perguntar(proposta);
+        });
+    }
+
     private void perguntar(PropostaVisao proposta) {
         switch (dialogos.perguntarResposta(proposta)) {
             case ACEITAR -> executorDeAcoes.accept(() -> controlador.aceitarProposta(proposta.destinatario()));
             case RECUSAR -> executorDeAcoes.accept(() -> controlador.recusarProposta(proposta.destinatario()));
             case DEPOIS -> {
-                // a proposta continua pendente; o proponente pode cancelar
+                // continua pendente: dá para responder depois ou o proponente cancelar
             }
         }
     }

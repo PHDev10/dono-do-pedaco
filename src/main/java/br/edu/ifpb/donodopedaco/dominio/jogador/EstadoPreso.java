@@ -31,8 +31,18 @@ class EstadoPreso implements EstadoDoJogador {
     }
 
     @Override
+    public boolean podePagarFianca(Jogador jogador) {
+        return jogador.podePagar(FIANCA);
+    }
+
+    @Override
+    public boolean podeUsarCartaDeSaida(Jogador jogador) {
+        return jogador.temCartaDeSaida();
+    }
+
+    @Override
     public void pagarFianca(Jogador jogador, SaidaDaPrisao saida) {
-        if (!jogador.podePagar(FIANCA)) {
+        if (!podePagarFianca(jogador)) {
             throw new IllegalStateException("Saldo insuficiente para a fianca de R$ " + FIANCA);
         }
         jogador.pagar(FIANCA);

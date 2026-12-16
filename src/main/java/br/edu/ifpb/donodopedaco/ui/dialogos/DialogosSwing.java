@@ -51,4 +51,9 @@ public class DialogosSwing implements DialogosDaPartida {
         JOptionPane.showMessageDialog(pai, new PainelDeResultado(resultado), "Fim de partida",
                 JOptionPane.INFORMATION_MESSAGE);
     }
+
+    @Override
+    public void avisarAcaoNaoRealizada(String motivo) {
+        JOptionPane.showMessageDialog(pai, motivo, "Ação não realizada", JOptionPane.WARNING_MESSAGE);
+    }
 }
