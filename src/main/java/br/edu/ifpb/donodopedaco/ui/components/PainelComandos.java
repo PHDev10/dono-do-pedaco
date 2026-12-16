@@ -1,5 +1,6 @@
 package br.edu.ifpb.donodopedaco.ui.components;
 
+import java.awt.Component;
 import java.awt.GridLayout;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -32,6 +33,10 @@ public class PainelComandos extends JPanel {
         void construir(int indiceCasa);
         void venderMelhoria(int indiceCasa);
         void venderAoBanco(int indiceCasa);
+        void quitarDivida();
+        void declararFalencia();
+        void proporTroca();
+        void cancelarProposta();
     }
 
     private final JButton btnLancarDados;
@@ -43,6 +48,10 @@ public class PainelComandos extends JPanel {
     private final JButton btnConstruir;
     private final JButton btnVenderMelhoria;
     private final JButton btnVenderBanco;
+    private final JButton btnQuitarDivida;
+    private final JButton btnDeclararFalencia;
+    private final JButton btnProporTroca;
+    private final JButton btnCancelarProposta;
 
     private final IntSupplier obterCasaSelecionada;
     private final Consumer<Runnable> executorDeAcoes;
@@ -52,7 +61,7 @@ public class PainelComandos extends JPanel {
             IntSupplier obterCasaSelecionada,
             Consumer<Runnable> executorDeAcoes) {
 
-        super(new GridLayout(3, 3, 7, 7));
+        super(new GridLayout(0, 3, 7, 7));
 
         if (acoes == null || obterCasaSelecionada == null || executorDeAcoes == null) {
             throw new IllegalArgumentException("As dependências do painel de comandos são obrigatórias.");
@@ -70,6 +79,10 @@ public class PainelComandos extends JPanel {
         btnConstruir = criarBotaoComCasa("Construir", acoes::construir);
         btnVenderMelhoria = criarBotaoComCasa("Vender melhoria", acoes::venderMelhoria);
         btnVenderBanco = criarBotaoComCasa("Vender ao banco", acoes::venderAoBanco);
+        btnQuitarDivida = criarBotao("Quitar dívida", acoes::quitarDivida);
+        btnDeclararFalencia = criarBotao("Declarar falência", acoes::declararFalencia);
+        btnProporTroca = criarBotao("Propor troca", acoes::proporTroca);
+        btnCancelarProposta = criarBotao("Cancelar proposta", acoes::cancelarProposta);
 
         add(btnLancarDados);
         add(btnComprar);
@@ -80,6 +93,10 @@ public class PainelComandos extends JPanel {
         add(btnConstruir);
         add(btnVenderMelhoria);
         add(btnVenderBanco);
+        add(btnQuitarDivida);
+        add(btnDeclararFalencia);
+        add(btnProporTroca);
+        add(btnCancelarProposta);
 
         desabilitarAcoes();
     }
@@ -105,35 +122,28 @@ public class PainelComandos extends JPanel {
         return botao;
     }
 
-    public void atualizarEstado(
-            FaseDoTurno fase,
-            boolean podePagarFianca,
-            boolean podeUsarCarta,
-            boolean podeConstruir,
-            boolean podeVenderMelhoria,
-            boolean podeVenderAoBanco) {
+    public void atualizarEstado(EstadoDosComandos estado) {
+        FaseDoTurno fase = estado.fase();
 
         btnLancarDados.setEnabled(fase == FaseDoTurno.AGUARDANDO_DADOS);
         btnComprar.setEnabled(fase == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA);
         btnRecusarCompra.setEnabled(fase == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA);
         btnEncerrarTurno.setEnabled(fase == FaseDoTurno.AGUARDANDO_FIM_DO_TURNO);
+        btnDeclararFalencia.setEnabled(fase == FaseDoTurno.AGUARDANDO_QUITACAO);
+        btnCancelarProposta.setEnabled(fase == FaseDoTurno.AGUARDANDO_RESPOSTA_DE_PROPOSTA);
 
-        btnPagarFianca.setEnabled(podePagarFianca);
-        btnUsarCarta.setEnabled(podeUsarCarta);
-        btnConstruir.setEnabled(podeConstruir);
-        btnVenderMelhoria.setEnabled(podeVenderMelhoria);
-        btnVenderBanco.setEnabled(podeVenderAoBanco);
+        btnPagarFianca.setEnabled(estado.podePagarFianca());
+        btnUsarCarta.setEnabled(estado.podeUsarCarta());
+        btnConstruir.setEnabled(estado.podeConstruir());
+        btnVenderMelhoria.setEnabled(estado.podeVenderMelhoria());
+        btnVenderBanco.setEnabled(estado.podeVenderAoBanco());
+        btnQuitarDivida.setEnabled(estado.podeQuitar());
+        btnProporTroca.setEnabled(estado.podeNegociar());
     }
 
     private void desabilitarAcoes() {
-        btnLancarDados.setEnabled(false);
-        btnComprar.setEnabled(false);
-        btnRecusarCompra.setEnabled(false);
-        btnEncerrarTurno.setEnabled(false);
-        btnPagarFianca.setEnabled(false);
-        btnUsarCarta.setEnabled(false);
-        btnConstruir.setEnabled(false);
-        btnVenderMelhoria.setEnabled(false);
-        btnVenderBanco.setEnabled(false);
+        for (Component componente : getComponents()) {
+            componente.setEnabled(false);
+        }
     }
 }

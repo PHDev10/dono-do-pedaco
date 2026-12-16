@@ -1,8 +1,10 @@
 package br.edu.ifpb.donodopedaco.ui;
 
+import java.awt.Component;
 import java.awt.Dimension;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -18,10 +20,14 @@ import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.DividaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
 import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
+import br.edu.ifpb.donodopedaco.ui.components.EstadoDosComandos;
 import br.edu.ifpb.donodopedaco.ui.components.PainelComandos;
 import br.edu.ifpb.donodopedaco.ui.components.PainelHistorico;
 import br.edu.ifpb.donodopedaco.ui.components.PainelInformacoes;
 import br.edu.ifpb.donodopedaco.ui.components.PainelTabuleiro;
+import br.edu.ifpb.donodopedaco.ui.dialogos.CoordenadorDeDialogos;
+import br.edu.ifpb.donodopedaco.ui.dialogos.DialogosDaPartida;
+import br.edu.ifpb.donodopedaco.ui.dialogos.DialogosSwing;
 
 /**
  * Janela principal. Coordena os componentes da apresentação e encaminha
@@ -37,9 +43,16 @@ public class JanelaPrincipal extends JFrame {
     private final PainelComandos painelComandos;
     private final PainelTabuleiro painelTabuleiro;
 
+    private final CoordenadorDeDialogos coordenadorDeDialogos;
+
     private boolean atualizandoTela;
 
     public JanelaPrincipal(ControladorDaPartida controlador) {
+        this(controlador, DialogosSwing::new);
+    }
+
+    /** Permite trocar os diálogos (por exemplo, em testes que não abrem janelas). */
+    JanelaPrincipal(ControladorDaPartida controlador, Function<Component, DialogosDaPartida> criarDialogos) {
         super("Dono do Pedaço");
 
         if (controlador == null) {
@@ -51,8 +64,11 @@ public class JanelaPrincipal extends JFrame {
         painelInformacoes = new PainelInformacoes();
         painelHistorico = new PainelHistorico();
 
+        DialogosDaPartida dialogos = criarDialogos.apply(this);
+        coordenadorDeDialogos = new CoordenadorDeDialogos(controlador, dialogos, this::executarAcao);
+
         painelComandos = new PainelComandos(
-                new AcoesDaPartida(controlador),
+                new AcoesDaPartida(controlador, dialogos),
                 painelInformacoes::getCasaSelecionada,
                 this::executarAcao);
 
@@ -102,7 +118,6 @@ public class JanelaPrincipal extends JFrame {
     private void executarAcao(Runnable acao) {
         try {
             acao.run();
-            registrar("Ação executada com sucesso.");
         } catch (RuntimeException erro) {
             String mensagem = erro.getMessage() == null
                     ? "Ocorreu um erro ao executar a ação."
@@ -155,6 +170,8 @@ public class JanelaPrincipal extends JFrame {
         } finally {
             atualizandoTela = false;
         }
+        // Diálogos só depois que o comando (e os eventos dele) terminaram.
+        SwingUtilities.invokeLater(coordenadorDeDialogos::verificar);
     }
 
     private void atualizarEstadoDosComandos() {
@@ -182,13 +199,18 @@ public class JanelaPrincipal extends JFrame {
         boolean podePagarFianca = fase == FaseDoTurno.AGUARDANDO_DADOS && jogadorDaVez.preso();
         boolean podeUsarCarta = podePagarFianca && jogadorDaVez.cartasDeSaida() > 0;
 
-        painelComandos.atualizarEstado(
+        boolean podeQuitar = fase == FaseDoTurno.AGUARDANDO_QUITACAO
+                && controlador.dividaPendente().map(d -> jogadorDaVez.saldo() >= d.valor()).orElse(false);
+
+        painelComandos.atualizarEstado(new EstadoDosComandos(
                 fase,
                 podePagarFianca,
                 podeUsarCarta,
                 podeConstruir,
                 podeVenderMelhoria,
-                podeVenderAoBanco);
+                podeVenderAoBanco,
+                podeQuitar,
+                controlador.podeNegociar()));
     }
 
     private void registrar(String mensagem) {

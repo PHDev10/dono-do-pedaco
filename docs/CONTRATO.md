@@ -22,7 +22,7 @@ Base: `br.edu.ifpb.donodopedaco`.
 | `dominio.divida` | Dívidas pendentes, fila de dívidas, `GestaoDeDividas` e `ProcessoDeFalencia` |
 | `dominio.negociacao` | Proposta de troca, itens de negociação (dinheiro, propriedade, carta de Saída livre) e `GerenteDeNegociacao` |
 | `dominio.partida` | `Partida` (turnos), fases, modos de fim, desfecho, regras, eventos do domínio e exceções |
-| `ui` | Janela Swing (só aqui existe Swing) |
+| `ui` | Interface Swing: janela, painéis (`ui.components`) e diálogos (`ui.dialogos`); só aqui existe Swing |
 
 ## Tipos que a interface importa
 
@@ -246,4 +246,4 @@ if (controlador.faseAtual() == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA) {
 controlador.encerrarTurno();
 ```
 
-Exemplo completo e executável: `ui/Main` + `ui/JanelaDeExemplo`.
+Exemplo completo e executável: `ui/Main` + `ui/JanelaPrincipal`.

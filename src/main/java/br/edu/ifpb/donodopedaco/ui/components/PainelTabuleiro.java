@@ -21,7 +21,7 @@ import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
  */
 public class PainelTabuleiro extends JPanel {
 
-    private static final int QUANTIDADE_CASAS = 40;
+    private static final int QUANTIDADE_CASAS = 28;
 
     private final JLabel[] casas = new JLabel[QUANTIDADE_CASAS];
     private final Color[] coresJogadores = {
@@ -51,7 +51,7 @@ public class PainelTabuleiro extends JPanel {
     private void criarCasas() {
         for (int i = 0; i < casas.length; i++) {
             JLabel casa = new JLabel(
-                    "<html><div style='text-align:center'><b>" + (i + 1) + "</b></div></html>",
+                    "<html><div style='text-align:center'><b>" + i + "</b></div></html>",
                     SwingConstants.CENTER);
 
             casa.setOpaque(true);
@@ -59,7 +59,7 @@ public class PainelTabuleiro extends JPanel {
             casa.setBorder(BorderFactory.createLineBorder(Color.BLACK));
             casa.setFont(new Font("Arial", Font.PLAIN, 11));
             casa.setPreferredSize(new Dimension(76, 66));
-            casa.setToolTipText("Posição " + (i + 1));
+            casa.setToolTipText("Posição " + i);
             casas[i] = casa;
         }
     }
@@ -76,31 +76,25 @@ public class PainelTabuleiro extends JPanel {
         restricoes.weightx = 1;
         restricoes.weighty = 1;
 
-        // Parte superior: casas 1 a 11.
-        for (int i = 0; i <= 10; i++) {
+        // Perímetro de uma grade 8x8, sentido horário; cantos nos índices 0, 7, 14 e 21.
+        for (int i = 0; i <= 7; i++) {
             adicionarCasa(restricoes, i, i, 0);
         }
-
-        // Lateral direita: casas 12 a 20.
-        for (int i = 11; i <= 19; i++) {
-            adicionarCasa(restricoes, i, 10, i - 10);
+        for (int i = 8; i <= 13; i++) {
+            adicionarCasa(restricoes, i, 7, i - 7);
         }
-
-        // Parte inferior: casas 21 a 31.
-        for (int i = 20; i <= 30; i++) {
-            adicionarCasa(restricoes, i, 30 - i, 10);
+        for (int i = 14; i <= 21; i++) {
+            adicionarCasa(restricoes, i, 21 - i, 7);
         }
-
-        // Lateral esquerda: casas 32 a 40.
-        for (int i = 31; i <= 39; i++) {
-            adicionarCasa(restricoes, i, 0, 40 - i);
+        for (int i = 22; i <= 27; i++) {
+            adicionarCasa(restricoes, i, 0, 28 - i);
         }
 
         GridBagConstraints centro = (GridBagConstraints) restricoes.clone();
         centro.gridx = 1;
         centro.gridy = 1;
-        centro.gridwidth = 9;
-        centro.gridheight = 9;
+        centro.gridwidth = 6;
+        centro.gridheight = 6;
         centro.weightx = 8;
         centro.weighty = 8;
 
@@ -173,7 +167,7 @@ public class PainelTabuleiro extends JPanel {
 
         for (int i = 0; i < casas.length; i++) {
             casas[i].setText(
-                    "<html><div style='text-align:center'><b>" + (i + 1) + "</b><br>"
+                    "<html><div style='text-align:center'><b>" + i + "</b><br>"
                             + ocupantes[i] + "</div></html>");
         }
     }
