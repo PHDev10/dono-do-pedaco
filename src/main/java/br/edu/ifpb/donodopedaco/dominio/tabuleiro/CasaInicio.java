@@ -14,7 +14,7 @@ class CasaInicio extends Casa {
         return TipoDeCasa.INICIO;
     }
 
-    /** Sem efeito proprio: o bonus de volta e pago pela Partida ao passar ou cair aqui. */
+    /** Sem efeito proprio: o bonus de volta e pago por ServicosDaJogada ao passar ou cair aqui. */
     @Override
     public void aoParar(Jogador jogador, ContextoDaJogada contexto) {
     }

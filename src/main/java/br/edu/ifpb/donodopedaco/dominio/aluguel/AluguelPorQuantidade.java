@@ -15,6 +15,6 @@ public class AluguelPorQuantidade implements PoliticaDeAluguel {
     @Override
     public int calcular(Propriedade propriedade, int somaDosDados) {
         Jogador dono = propriedade.dono().orElseThrow();
-        return (int) (valorPorUnidade * dono.quantidadeDe(propriedade.getClass()));
+        return (int) (valorPorUnidade * dono.quantidadeDe(propriedade.tipo()));
     }
 }

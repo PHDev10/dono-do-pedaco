@@ -30,8 +30,4 @@ public class PainelHistorico extends JPanel {
         areaHistorico.append(mensagem + System.lineSeparator());
         areaHistorico.setCaretPosition(areaHistorico.getDocument().getLength());
     }
-
-    public void limpar() {
-        areaHistorico.setText("");
-    }
 }

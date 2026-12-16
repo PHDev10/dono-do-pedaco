@@ -24,6 +24,7 @@ import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
+import java.awt.event.WindowEvent;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -173,6 +174,45 @@ public class InterfaceFumacaTest {
         assertEquals(FaseDoTurno.AGUARDANDO_FIM_DO_TURNO, controlador.faseAtual());
         assertEquals(89, controlador.jogadores().get(1).saldo());
         noEdt(janela::dispose);
+    }
+
+    @Test
+    void fecharNoMeioDaPartidaSoAconteceSeConfirmarem() throws Exception {
+        abrirJanela(1, 3);
+        noEdt(janela::pack); // cria a janela nativa sem exibi-la
+
+        fecharPeloX();
+        assertEquals(1, dialogos.perguntasDeEncerramento);
+        assertTrue(janela.isDisplayable(), "continuar jogando nao fecha");
+
+        dialogos.confirmarEncerramento = true;
+        fecharPeloX();
+        assertEquals(2, dialogos.perguntasDeEncerramento);
+        assertFalse(janela.isDisplayable());
+    }
+
+    @Test
+    void venderAoBancoPedeConfirmacao() throws Exception {
+        abrirJanela(1, 3);
+        clicar("Lançar dados");
+        clicar("Comprar"); // casa 4, R$ 150
+        clicarNaCasa(4);
+
+        dialogos.confirmarVenda = false;
+        clicar("Vender ao banco");
+        assertEquals("Ana", controlador.casas().get(4).dono());
+
+        dialogos.confirmarVenda = true;
+        clicar("Vender ao banco");
+        assertEquals(null, controlador.casas().get(4).dono());
+        assertEquals(List.of("Companhia de Água do Brejo por 75", "Companhia de Água do Brejo por 75"),
+                dialogos.vendasPerguntadas);
+        noEdt(janela::dispose);
+    }
+
+    private void fecharPeloX() throws Exception {
+        noEdt(() -> janela.dispatchEvent(new WindowEvent(janela, WindowEvent.WINDOW_CLOSING)));
+        esvaziarFila();
     }
 
     @Test
@@ -353,6 +393,10 @@ public class InterfaceFumacaTest {
     private class DialogosFalsos implements DialogosDaPartida {
 
         private boolean confirmarFalencia = true;
+        private boolean confirmarEncerramento;
+        private boolean confirmarVenda;
+        private int perguntasDeEncerramento;
+        private final List<String> vendasPerguntadas = new ArrayList<>();
         private PedidoDeTroca pedido;
         private final Deque<PedidoDeTroca> correcoes = new ArrayDeque<>();
         private int formulariosAbertos;
@@ -365,6 +409,18 @@ public class InterfaceFumacaTest {
         @Override
         public boolean confirmarFalencia(String nomeDoJogador) {
             return confirmarFalencia;
+        }
+
+        @Override
+        public boolean confirmarEncerramento() {
+            perguntasDeEncerramento++;
+            return confirmarEncerramento;
+        }
+
+        @Override
+        public boolean confirmarVendaAoBanco(String nomeDaCasa, int valor) {
+            vendasPerguntadas.add(nomeDaCasa + " por " + valor);
+            return confirmarVenda;
         }
 
         /** A primeira resposta é o pedido; depois, as correções; sem correção, o usuário cancela. */

@@ -8,4 +8,9 @@ import java.util.List;
  */
 public record ResultadoDaPartida(String motivo, List<String> vencedores, int rodadasJogadas,
                                  List<ResumoDoJogador> resumos) {
+
+    public ResultadoDaPartida {
+        vencedores = List.copyOf(vencedores);
+        resumos = List.copyOf(resumos);
+    }
 }

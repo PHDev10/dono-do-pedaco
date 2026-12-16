@@ -2,7 +2,7 @@
 
 A interface (pacote `ui`) conversa **somente** com `br.edu.ifpb.donodopedaco.controle.ControladorDaPartida`.
 Ela nunca recebe `Jogador` nem `Casa` mutáveis: só `JogadorVisao` e `CasaVisao` (records imutáveis).
-Dinheiro é sempre `int`, em reais. Os enums `FaseDoTurno` (`dominio.partida`) e `TipoDeCasa` (`dominio.tabuleiro`) são apenas valores. Os pacotes de cada tipo estão em "Tipos que a interface importa" (**mudança de pacote** nesta versão).
+Dinheiro é sempre `int`, em reais. Os enums `FaseDoTurno` (`dominio.partida`) e `TipoDeCasa` (`dominio.tabuleiro`) são apenas valores. Os pacotes de cada tipo estão em "Tipos que a interface importa".
 
 ## Mapa de pacotes
 
@@ -26,7 +26,7 @@ Base: `br.edu.ifpb.donodopedaco`.
 
 ## Tipos que a interface importa
 
-**Mudança de pacote**: ajuste os imports da UI para estes endereços. A UI não deve importar nada além disto.
+A UI não deve importar nada além disto.
 
 | Tipo | Pacote completo |
 |---|---|
@@ -50,7 +50,7 @@ Base: `br.edu.ifpb.donodopedaco`.
 
 | Método | Quando |
 |---|---|
-| `iniciarPartida(List<JogadorInicial>, ModoDeFim)` | 2 a 6 jogadores, nomes únicos e não vazios. `new ModoSemLimite()` ou `new ModoComLimite(rodadas)` (ambos implementam `ModoDeFim`) |
+| `iniciarPartida(List<JogadorInicial>, ModoDeFim)` | 2 a 6 jogadores (`ControladorDaPartida.MINIMO_DE_JOGADORES` e `MAXIMO_DE_JOGADORES`), nomes únicos e não vazios. `new ModoSemLimite()` ou `new ModoComLimite(rodadas)` (ambos implementam `ModoDeFim`) |
 | `lancarDados()` | fase `AGUARDANDO_DADOS` |
 | `comprarPropriedade()` / `recusarCompra()` | fase `AGUARDANDO_DECISAO_DE_COMPRA` |
 | `construir(indice)` / `venderMelhoria(indice)` / `venderAoBanco(indice)` | só o jogador da vez. `construir` vale em `AGUARDANDO_DADOS` e `AGUARDANDO_FIM_DO_TURNO`; `venderMelhoria` e `venderAoBanco` valem também em `AGUARDANDO_QUITACAO`. Recusa lança `AcaoNaoPermitidaException` com o motivo na mensagem |
@@ -62,7 +62,7 @@ Base: `br.edu.ifpb.donodopedaco`.
 | `cancelarProposta()` | fase `AGUARDANDO_RESPOSTA_DE_PROPOSTA`; desistência do proponente (o jogador da vez) |
 | `pagarFianca()` / `usarCartaDeSaida()` | fase `AGUARDANDO_DADOS` e jogador da vez preso; senão `IllegalStateException` (ou `ComandoForaDeFaseException` se a fase estiver errada) |
 
-Comando fora da fase lança `ComandoForaDeFaseException` (a mensagem diz o comando, a fase atual e a esperada).
+Comando fora da fase lança `ComandoForaDeFaseException` (a mensagem é para o usuário; `comando()` e `faseAtual()` dizem o detalhe).
 Qualquer comando ou consulta antes de `iniciarPartida` lança `IllegalStateException`.
 
 Consultas de negociação: `propostaPendente()` (`Optional<PropostaVisao>`) e `podeNegociar()` (`true` nas três fases em que `proporTroca` vale).
@@ -120,6 +120,7 @@ Registre com `adicionarOuvinte(...)`. Os eventos chegam durante o comando que os
 - `DividaVisao(devedor, credor, valor)`: `credor` é o nome do jogador ou `"Banco"`.
 - `ResumoDoJogador(nome, personagem, saldoFinal, patrimonio, propriedades, falido, rodadaDaFalencia)`: `propriedades` é a quantidade; `rodadaDaFalencia` é 0 se não faliu.
 - `ResultadoDaPartida(motivo, vencedores, rodadasJogadas, resumos)`: `vencedores` é a lista de nomes (vários em caso de empate); `resumos` vem ordenado: não falidos primeiro, depois maior patrimônio.
+- As listas de `ResultadoDaPartida` e `PropostaVisao` são cópias imutáveis.
 - `PropostaVisao(proponente, destinatario, oferece, pede)`: `oferece` e `pede` são listas de textos já prontos ("R$ 100", "Mangabeira (casa 8)", "1 carta de Saída livre").
 - `ItemOferecido` (interface selada) com os records públicos `OfertaDinheiro(int valor)`, `OfertaPropriedade(int indiceDaCasa)` e `OfertaCartaDeSaida(int quantidade)`. Crie com `new`, por exemplo `new OfertaDinheiro(100)`.
 - `CasaVisao(indice, nome, tipo, preco, dono, grupo, nivelDeMelhoria, custoDeMelhoria)` (o construtor antigo de 6 campos continua existindo; `nivelDeMelhoria` vai de 0 a 5 e `custoDeMelhoria` é 0 fora dos terrenos): `preco` é 0 se a casa não se compra; `dono` é o nome do dono ou `null`; `grupo` é a cor do terreno (`""` nas demais). `grupo` foi acrescentado ao mínimo pedido para a UI poder colorir o tabuleiro.
@@ -134,6 +135,10 @@ Nada desta seção faz parte do contrato com a lógica; serve para quem mexe na 
 - **Apresentação sem Swing** (`ui.apresentacao`): `ApresentacaoDoTabuleiro` monta uma `DescricaoDaCasa` (com as `FichaDeJogador`) para cada casa; `PaletaDoTabuleiro` tem as cores por grupo (cinza se desconhecido), tipo de casa e jogador; `GradeDoTabuleiro`, `GradeDeFichas` e `QuebraDeTexto` fazem a geometria; `TextosDaInterface` traduz fases e tipos, cuida do plural e do título da janela.
 - **Troca**: `DialogosDaPartida.abrirTroca(OpcoesDeTroca)` devolve um `FormularioDeTroca`. Cada lado tem dinheiro, várias propriedades e a quantidade de cartas de Saída livre (`JogadorVisao.cartasDeSaida()`). Se o domínio recusar a proposta, o motivo é avisado e o mesmo formulário reabre com os valores preenchidos, até dar certo ou o usuário cancelar. Proposta recusada assim não vai para o histórico.
 - **Diálogos em português**: `RotulosDosDialogos` troca os botões padrão do `JOptionPane` por "Sim", "Não" e "Cancelar".
+- **Confirmações** (`Confirmacoes`): falência, venda ao banco (`confirmarVendaAoBanco(nomeDaCasa, valor)`) e fechamento da janela (`confirmarEncerramento()`) começam na opção que não faz nada. A `JanelaPrincipal` fecha sem perguntar depois do fim da partida.
+- **Proposta**: a pergunta ao destinatário lista um item por linha (`PainelDaProposta`).
+- **Dicas**: os botões que dependem de condição explicam no tooltip quando funcionam.
+- **Diálogo inicial**: nome e personagem são obrigatórios, com até 18 caracteres.
 
 ## As 28 casas (índices fixos)
 
@@ -228,7 +233,7 @@ Comerciais e empresas não aceitam melhorias e seu aluguel não mudou; podem ser
 
 ## Mudanças desta versão
 
-Todas aditivas (a UI antiga continua compilando):
+Para a interface, todas aditivas:
 
 1. Novos comandos: `proporTroca(...)`, `aceitarProposta(nome)`, `recusarProposta(nome)`, `cancelarProposta()`.
 2. Novas consultas: `propostaPendente()`, `podeNegociar()`, `podePagarFianca()`, `podeUsarCartaDeSaida()` e `podeQuitarDivida()`.
@@ -236,6 +241,9 @@ Todas aditivas (a UI antiga continua compilando):
 4. Novas visões em `controle.visao`: `PropostaVisao`, `ItemOferecido`, `OfertaDinheiro`, `OfertaPropriedade`, `OfertaCartaDeSaida`.
 5. Novos eventos (default): `propostaFeita`, `propostaAceita`, `propostaRecusada`, `propostaCancelada`.
 6. Novo pacote interno `dominio.negociacao` (a UI não o importa).
+7. `ComandoForaDeFaseException` ganhou `comando()` e `faseAtual()`; as mensagens de fase não citam mais nomes internos.
+8. `ControladorDaPartida` publica `MINIMO_DE_JOGADORES` e `MAXIMO_DE_JOGADORES`.
+9. Removidos de `ModoDeFim` os métodos de consulta de limite, que ninguém chamava (o record `ModoComLimite` continua expondo o seu).
 
 Histórico: dívidas, falência e fim de partida (`quitarDivida`, `declararFalencia`, `AGUARDANDO_QUITACAO`, `ResultadoDaPartida`); refatoração de pacotes (nenhuma assinatura mudou); melhorias e venda ao banco (`construir`, `venderMelhoria`, `venderAoBanco`, consultas `pode*`, eventos de melhoria); prisão, duplas e cartas (`pagarFianca`, `usarCartaDeSaida`, eventos `jogadorPreso`/`jogadorLiberto`/`cartaSacada`/`jogadaExtra`) e `ModoSemLimite`/`ModoComLimite` no lugar dos antigos métodos estáticos.
 

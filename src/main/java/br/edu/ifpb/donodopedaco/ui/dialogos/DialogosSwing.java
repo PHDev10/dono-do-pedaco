@@ -9,6 +9,7 @@ import javax.swing.JOptionPane;
 public class DialogosSwing implements DialogosDaPartida {
 
     private final Component pai;
+    private final Confirmacoes confirmacoes = new Confirmacoes();
 
     public DialogosSwing(Component pai) {
         this.pai = pai;
@@ -17,10 +18,24 @@ public class DialogosSwing implements DialogosDaPartida {
 
     @Override
     public boolean confirmarFalencia(String nomeDoJogador) {
-        return JOptionPane.showConfirmDialog(pai,
-                nomeDoJogador + " quer mesmo declarar falência? Não dá para desfazer.",
-                "Declarar falência", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
-                == JOptionPane.YES_OPTION;
+        return confirmar(confirmacoes.falencia(nomeDoJogador));
+    }
+
+    @Override
+    public boolean confirmarEncerramento() {
+        return confirmar(confirmacoes.encerramento());
+    }
+
+    @Override
+    public boolean confirmarVendaAoBanco(String nomeDaCasa, int valor) {
+        return confirmar(confirmacoes.vendaAoBanco(nomeDaCasa, valor));
+    }
+
+    /** True só se o usuário escolher confirmar; Enter, Esc e o X não fazem nada de irreversível. */
+    private boolean confirmar(Confirmacao confirmacao) {
+        return JOptionPane.showOptionDialog(pai, confirmacao.pergunta(), confirmacao.titulo(),
+                JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, confirmacao.opcoes(),
+                confirmacao.opcaoInicial()) == 0;
     }
 
     @Override
@@ -31,11 +46,9 @@ public class DialogosSwing implements DialogosDaPartida {
 
     @Override
     public RespostaDaProposta perguntarResposta(PropostaVisao proposta) {
-        String texto = proposta.proponente() + " oferece: " + String.join(" + ", proposta.oferece())
-                + "\nPede em troca: " + String.join(" + ", proposta.pede())
-                + "\n\n" + proposta.destinatario() + ", você aceita?";
         Object[] opcoes = {"Aceitar", "Recusar", "Decidir depois"};
-        int escolha = JOptionPane.showOptionDialog(pai, texto, "Proposta para " + proposta.destinatario(),
+        int escolha = JOptionPane.showOptionDialog(pai, new PainelDaProposta(proposta),
+                "Proposta para " + proposta.destinatario(),
                 JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opcoes, opcoes[2]);
         return switch (escolha) {
             case 0 -> RespostaDaProposta.ACEITAR;

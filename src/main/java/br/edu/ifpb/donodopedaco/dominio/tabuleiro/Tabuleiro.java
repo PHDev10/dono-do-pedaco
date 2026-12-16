@@ -90,7 +90,7 @@ public class Tabuleiro {
 
     /** A casa como propriedade, ou vazio se a casa nao puder ser comprada. */
     public Optional<Propriedade> propriedadeEm(int indice) {
-        return casaEm(indice) instanceof Propriedade propriedade ? Optional.of(propriedade) : Optional.empty();
+        return casaEm(indice).comoPropriedade();
     }
 
     public int tamanho() {

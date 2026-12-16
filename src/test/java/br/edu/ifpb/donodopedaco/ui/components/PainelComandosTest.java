@@ -1,6 +1,8 @@
 package br.edu.ifpb.donodopedaco.ui.components;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
 import java.awt.Component;
@@ -34,6 +36,15 @@ public class PainelComandosTest {
         botao("Responder proposta").doClick(0);
 
         assertEquals(1, respostasPedidas);
+    }
+
+    @Test
+    void botoesQueDependemDeCondicaoExplicamQuandoFuncionam() {
+        for (String texto : new String[] {"Construir", "Vender melhoria", "Vender ao banco", "Quitar dívida",
+                "Pagar fiança", "Usar carta"}) {
+            assertFalse(botao(texto).isEnabled(), texto);
+            assertTrue(botao(texto).getToolTipText().length() > 20, texto);
+        }
     }
 
     private JButton botao(String texto) {

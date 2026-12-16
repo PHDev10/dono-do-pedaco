@@ -19,7 +19,7 @@ public class AluguelPorDados implements PoliticaDeAluguel {
     @Override
     public int calcular(Propriedade propriedade, int somaDosDados) {
         Jogador dono = propriedade.dono().orElseThrow();
-        boolean temTodas = dono.quantidadeDe(propriedade.getClass()) == totalDoTipo;
+        boolean temTodas = dono.quantidadeDe(propriedade.tipo()) == totalDoTipo;
         return somaDosDados * (temTodas ? multiplicadorDeTodas : multiplicador);
     }
 }

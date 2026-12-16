@@ -50,6 +50,32 @@ public class TextosDaInterface {
         return fase == FaseDoTurno.FIM_DE_PARTIDA ? NOME_DO_JOGO + " – fim de partida" : NOME_DO_JOGO;
     }
 
+    // --- dicas dos botões: dizem quando cada um funciona, inclusive quando está desabilitado ---
+
+    public String dicaDeConstruir() {
+        return "Selecione um terreno seu; é preciso ter o grupo de cor completo e saldo suficiente.";
+    }
+
+    public String dicaDeVenderMelhoria() {
+        return "Selecione um terreno seu com casas ou hotel; venda primeiro no de maior nível do grupo.";
+    }
+
+    public String dicaDeVenderAoBanco() {
+        return "Selecione uma propriedade sua, sem melhorias no grupo de cor; o Banco paga metade do preço.";
+    }
+
+    public String dicaDeQuitarDivida() {
+        return "Funciona quando há uma dívida pendente e o seu saldo cobre o valor.";
+    }
+
+    public String dicaDePagarFianca() {
+        return "Funciona se você está preso, antes de lançar os dados, com pelo menos R$ 50.";
+    }
+
+    public String dicaDeUsarCarta() {
+        return "Funciona se você está preso, antes de lançar os dados, e tem uma carta de Saída livre.";
+    }
+
     /** "ao Banco" ou "a Fulano". */
     public String aoCredor(String credor) {
         return BANCO.equals(credor) ? "ao Banco" : "a " + credor;
