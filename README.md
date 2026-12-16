@@ -38,7 +38,7 @@ mvn test                # executa os testes (veja "Executando os testes")
 mvn compile exec:java   # abre o jogo
 ```
 
-Ao abrir o jogo, um diálogo inicial pede de 2 a 6 jogadores (nomes e personagens já vêm preenchidos) e o modo de fim: sem limite ou com um limite de rodadas.
+Ao abrir o jogo, um diálogo inicial pede de 2 a 6 jogadores (nomes e personagens já vêm preenchidos) e o modo de fim: sem limite ou com um limite de rodadas (o campo de rodadas só fica editável com o limite marcado). O botão "Encerrar" fecha o programa sem abrir a partida.
 
 ### Executando os testes
 

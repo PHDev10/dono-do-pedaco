@@ -1,7 +1,11 @@
 package br.edu.ifpb.donodopedaco.ui.dialogos;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridLayout;
 import java.util.ArrayList;
@@ -30,27 +34,36 @@ public class DialogoDeInicio {
     private final JRadioButton semLimite = new JRadioButton("Sem limite", true);
     private final JRadioButton comLimite = new JRadioButton("Com limite de rodadas:");
     private final JTextField rodadas = new JTextField("15", 4);
+    private final int larguraMinima = 720;
+    private final int alturaMinima = 520;
     private final FormularioDeInicio formulario = new FormularioDeInicio();
     private ConfiguracaoDaPartida escolhida;
 
-    /** Vazio se o usuário fechar ou cancelar. */
+    /** Vazio se o usuário encerrar ou fechar o diálogo. */
     public Optional<ConfiguracaoDaPartida> mostrar() {
         JDialog dialogo = new JDialog((Frame) null, "Dono do Pedaço - nova partida", true);
         dialogo.setContentPane(criarConteudo(dialogo));
-        dialogo.pack();
+        dimensionar(dialogo);
         dialogo.setLocationRelativeTo(null);
         dialogo.setVisible(true);
         dialogo.dispose();
         return Optional.ofNullable(escolhida);
     }
 
-    private JPanel criarConteudo(JDialog dialogo) {
-        JPanel jogadores = new JPanel(new GridLayout(0, 2, 6, 4));
+    /** Tamanho natural do conteúdo, nunca menor que o mínimo (que cabe em 1366x768). */
+    void dimensionar(JDialog dialogo) {
+        dialogo.pack();
+        dialogo.setMinimumSize(new Dimension(larguraMinima, alturaMinima));
+        dialogo.setSize(Math.max(dialogo.getWidth(), larguraMinima), Math.max(dialogo.getHeight(), alturaMinima));
+    }
+
+    JPanel criarConteudo(JDialog dialogo) {
+        JPanel jogadores = new JPanel(new GridLayout(0, 2, 8, 8));
         jogadores.add(new JLabel("Nome"));
         jogadores.add(new JLabel("Personagem"));
         for (int i = 0; i < nomesPadrao.length; i++) {
-            nomes.add(new JTextField(nomesPadrao[i], 12));
-            personagens.add(new JTextField(personagensPadrao[i], 12));
+            nomes.add(new JTextField(nomesPadrao[i], 18));
+            personagens.add(new JTextField(personagensPadrao[i], 18));
             jogadores.add(nomes.get(i));
             jogadores.add(personagens.get(i));
         }
@@ -68,14 +81,20 @@ public class DialogoDeInicio {
         modo.add(semLimite);
         modo.add(comLimite);
         modo.add(rodadas);
+        semLimite.addActionListener(e -> atualizarCampoDeRodadas());
+        comLimite.addActionListener(e -> {
+            atualizarCampoDeRodadas();
+            rodadas.requestFocusInWindow();
+        });
+        atualizarCampoDeRodadas();
 
         JButton iniciar = new JButton("Iniciar");
-        JButton cancelar = new JButton("Cancelar");
+        JButton encerrar = new JButton("Encerrar");
         iniciar.addActionListener(e -> confirmar(dialogo));
-        cancelar.addActionListener(e -> dialogo.setVisible(false));
+        encerrar.addActionListener(e -> dialogo.setVisible(false));
         dialogo.getRootPane().setDefaultButton(iniciar);
         JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        botoes.add(cancelar);
+        botoes.add(encerrar);
         botoes.add(iniciar);
 
         JPanel base = new JPanel(new GridLayout(2, 1));
@@ -83,11 +102,29 @@ public class DialogoDeInicio {
         base.add(botoes);
 
         JPanel conteudo = new JPanel(new BorderLayout(8, 8));
-        conteudo.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        conteudo.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         conteudo.add(topo, BorderLayout.NORTH);
         conteudo.add(jogadores, BorderLayout.CENTER);
         conteudo.add(base, BorderLayout.SOUTH);
+        aumentarFonte(conteudo);
         return conteudo;
+    }
+
+    /** O número de rodadas só pode ser editado quando há limite. */
+    private void atualizarCampoDeRodadas() {
+        rodadas.setEnabled(comLimite.isSelected());
+    }
+
+    private void aumentarFonte(Component componente) {
+        Font fonte = componente.getFont();
+        if (fonte != null) {
+            componente.setFont(fonte.deriveFont(fonte.getSize2D() + 2));
+        }
+        if (componente instanceof Container container) {
+            for (Component filho : container.getComponents()) {
+                aumentarFonte(filho);
+            }
+        }
     }
 
     private void habilitarLinhas() {
