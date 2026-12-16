@@ -23,11 +23,14 @@ import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 
-/** Escolha de 2 a 6 jogadores e do modo de fim. Erros são mostrados sem fechar o diálogo. */
+/**
+ * Escolha de 2 a 6 jogadores e do modo de fim. Erros são mostrados sem fechar o
+ * diálogo.
+ */
 public class DialogoDeInicio {
 
-    private final String[] nomesPadrao = {"Ana", "Bruno", "Carla", "Diego", "Elisa", "Fábio"};
-    private final String[] personagensPadrao = {"Chapéu", "Carro", "Cachorro", "Navio", "Sapato", "Ferro"};
+    private final String[] nomesPadrao = { "Pedro", "Matheus", "Barros", "Diego", "Elisa", "Fábio" };
+    private final String[] personagensPadrao = { "Chapéu", "Carro", "Cachorro", "Navio", "Sapato", "Ferro" };
     private final List<JTextField> nomes = new ArrayList<>();
     private final List<JTextField> personagens = new ArrayList<>();
     private final JSpinner quantidade = new JSpinner(new SpinnerNumberModel(3, 2, 6, 1));
@@ -50,7 +53,9 @@ public class DialogoDeInicio {
         return Optional.ofNullable(escolhida);
     }
 
-    /** Tamanho natural do conteúdo, nunca menor que o mínimo (que cabe em 1366x768). */
+    /**
+     * Tamanho natural do conteúdo, nunca menor que o mínimo (que cabe em 1366x768).
+     */
     void dimensionar(JDialog dialogo) {
         dialogo.pack();
         dialogo.setMinimumSize(new Dimension(larguraMinima, alturaMinima));
