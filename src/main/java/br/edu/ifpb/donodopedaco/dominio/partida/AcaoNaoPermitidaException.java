@@ -1,6 +1,6 @@
 package br.edu.ifpb.donodopedaco.dominio.partida;
 
-/** Acao de patrimonio (construir, vender) recusada por regra; a mensagem explica o motivo. */
+/** Acao recusada por uma regra do jogo (patrimonio, divida ou negociacao); a mensagem explica o motivo. */
 public class AcaoNaoPermitidaException extends IllegalStateException {
 
     public AcaoNaoPermitidaException(String motivo) {

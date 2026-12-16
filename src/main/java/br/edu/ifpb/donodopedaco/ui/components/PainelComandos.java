@@ -10,6 +10,7 @@ import javax.swing.JButton;
 import javax.swing.JPanel;
 
 import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
+import br.edu.ifpb.donodopedaco.ui.apresentacao.TextosDaInterface;
 
 /**
  * Reúne os comandos disponíveis na interface.
@@ -103,7 +104,19 @@ public class PainelComandos extends JPanel {
         add(btnResponderProposta);
         add(btnCancelarProposta);
 
+        explicarBotoes();
         desabilitarAcoes();
+    }
+
+    /** O Swing mostra a dica também no botão desabilitado. */
+    private void explicarBotoes() {
+        TextosDaInterface textos = new TextosDaInterface();
+        btnConstruir.setToolTipText(textos.dicaDeConstruir());
+        btnVenderMelhoria.setToolTipText(textos.dicaDeVenderMelhoria());
+        btnVenderBanco.setToolTipText(textos.dicaDeVenderAoBanco());
+        btnQuitarDivida.setToolTipText(textos.dicaDeQuitarDivida());
+        btnPagarFianca.setToolTipText(textos.dicaDePagarFianca());
+        btnUsarCarta.setToolTipText(textos.dicaDeUsarCarta());
     }
 
     private JButton criarBotao(String texto, Runnable acao) {

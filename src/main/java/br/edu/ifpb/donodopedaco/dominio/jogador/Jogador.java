@@ -3,6 +3,7 @@ package br.edu.ifpb.donodopedaco.dominio.jogador;
 import br.edu.ifpb.donodopedaco.dominio.carta.Carta;
 import br.edu.ifpb.donodopedaco.dominio.dados.ResultadoDosDados;
 import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
+import br.edu.ifpb.donodopedaco.dominio.tabuleiro.TipoDeCasa;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,7 +34,7 @@ public class Jogador {
         return destino >= tamanhoDoTabuleiro;
     }
 
-    /** Teletransporte: nao paga bonus de volta; quem decide o bonus e a Partida. */
+    /** So muda a posicao; o bonus de volta, quando vale, e pago por quem chamou (ServicosDaJogada). */
     public void irPara(int novaPosicao) {
         posicao = novaPosicao;
     }
@@ -69,8 +70,8 @@ public class Jogador {
         propriedades.remove(propriedade);
     }
 
-    public long quantidadeDe(Class<? extends Propriedade> tipo) {
-        return propriedades.stream().filter(p -> p.getClass() == tipo).count();
+    public long quantidadeDe(TipoDeCasa tipo) {
+        return propriedades.stream().filter(p -> p.tipo() == tipo).count();
     }
 
     public List<Propriedade> propriedades() {

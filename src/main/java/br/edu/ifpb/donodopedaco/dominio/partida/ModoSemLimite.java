@@ -6,16 +6,6 @@ import java.util.Optional;
 public class ModoSemLimite implements ModoDeFim {
 
     @Override
-    public boolean temLimite() {
-        return false;
-    }
-
-    @Override
-    public int limiteDeRodadas() {
-        return 0;
-    }
-
-    @Override
     public Optional<DesfechoDaPartida> avaliar(SituacaoDaPartida situacao) {
         return porSobrevivente(situacao);
     }

@@ -4,7 +4,7 @@ Pacote base: `br.edu.ifpb.donodopedaco`. Os caminhos abaixo são relativos a `sr
 
 ## 1. Visão geral da arquitetura
 
-O projeto tem três camadas. A **interface** (`ui`, Swing) só conversa com o **controle** (`ControladorDaPartida`), além de poucos tipos de valor de `dominio.partida` (as fases, os modos de fim e as exceções). O controle recebe comandos, delega ao **domínio** e devolve apenas visões imutáveis (`records`) e eventos (Observer). O domínio não conhece o controle nem a interface, e não usa Swing. Dentro do domínio, cada pacote tem uma responsabilidade: dados, jogador, tabuleiro, propriedade, aluguel, carta, dívida, negociação e partida.
+O projeto tem três camadas. A **interface** (`ui`, Swing) só conversa com o **controle** (`ControladorDaPartida`), além de poucos tipos de valor do domínio (as fases, os modos de fim e as exceções de `dominio.partida` e o `TipoDeCasa` de `dominio.tabuleiro`). O controle recebe comandos, delega ao **domínio** e devolve apenas visões imutáveis (`records`) e eventos (Observer). O domínio não conhece o controle nem a interface, e não usa Swing. Dentro do domínio, cada pacote tem uma responsabilidade: dados, jogador, tabuleiro, propriedade, aluguel, carta, dívida, negociação e partida.
 
 ```
    ui (Swing)
@@ -22,13 +22,16 @@ O projeto tem três camadas. A **interface** (`ui`, Swing) só conversa com o **
      '-- dominio.dados        (dados e duplas)
 ```
 
-Há um ciclo entre alguns pacotes do domínio (por exemplo, `partida` usa `jogador`, e `jogador`, em `RegrasDaPrisao`, usa `EventosDaPartida`, que fica em `partida`). Ele foi aceito conscientemente: separar tudo exigiria interfaces extras sem ganho real em um projeto deste tamanho. O que **não** existe é dependência do domínio para `controle` ou `ui`.
+Há ciclos entre os pacotes do domínio: contando os `import`, 11 pares de pacotes dependem um do outro nos dois sentidos, e 8 dos 9 pacotes (todos menos `dados`) formam um único grupo cíclico. Um exemplo: `partida` usa `jogador`, e `jogador`, em `RegrasDaPrisao`, usa `EventosDaPartida`, que fica em `partida`. Isso foi aceito conscientemente: separar tudo exigiria interfaces extras sem ganho real em um projeto deste tamanho. O que **não** existe é dependência do domínio para `controle` ou `ui`.
 
 ## 2. Padrões aplicados
 
 | Padrão | Tipo | Onde aparece | Problema que resolve | Por que foi escolhido |
 |---|---|---|---|---|
 | **Polimorfismo** | GRASP | `dominio/tabuleiro/Casa.java` (`aoParar`) e subclasses `CasaImposto`, `CasaPrisao`, `CasaVaParaPrisao`...; `dominio/carta/Carta.java` (`aplicar`) e subclasses `CartaPagar`, `CartaReceber`...; `dominio/negociacao/ItemDeNegociacao.java`; `dominio/partida/ModoDeFim.java` | Evitar `switch`/`if` por tipo: cada tipo de casa, carta, item ou modo de fim sabe o que fazer | O efeito de cair numa casa, sacar uma carta ou avaliar o fim de partida varia por tipo; a `Partida` só chama o método e não conhece os tipos |
+| **Template Method** | GoF | `dominio/propriedade/Propriedade.java` (`impedimentoParaConstruir`, `impedimentoParaVenderMelhoria`, `impedimentoParaNegociar`, `impedimentoParaVenderAoBanco`, todos `final`); `Terreno.java` (ganchos `impedimentoEspecificoPara...`) | A mesma conferência de dono se repetia em cada operação de `Terreno` | O esqueleto confere o que vale para toda propriedade e só então chama o gancho; a subclasse não consegue esquecer a conferência de dono |
+| **Indirection** | GRASP | `controle/observador/DifusorDeEventos.java`; `dominio/dados/Dados.java` | Ligar duas partes sem que uma conheça a outra | O difusor fica entre os eventos do domínio e os ouvintes da interface; `Dados` fica entre a partida e o sorteio |
+| **Protected Variations** | GRASP | `dominio/dados/Dados.java`; `dominio/carta/Embaralhador.java`; `dominio/aluguel/PoliticaDeAluguel.java`; `dominio/partida/ModoDeFim.java` | Proteger o resto do código dos pontos que variam (sorte, ordem das cartas, cálculo de aluguel, regra de fim) | Cada ponto de variação fica atrás de uma interface pequena; trocar a implementação não afeta quem a usa |
 | **Strategy** | GoF | `dominio/aluguel/PoliticaDeAluguel.java` e `AluguelDeTerreno`, `AluguelPorDados`, `AluguelPorQuantidade`; usadas por `dominio/propriedade/Propriedade.java` | Calcular o aluguel de formas diferentes (tabela de melhorias, dados, quantidade de comerciais) | O algoritmo muda por tipo de propriedade e é injetado na criação; novas regras não alteram `Propriedade` |
 | **State** | GoF | `dominio/jogador/EstadoDoJogador.java`, `EstadoLivre`, `EstadoPreso`; usados por `Jogador` | O jogador reage de forma diferente aos dados, à fiança e à carta conforme esteja livre ou preso | Troca de `if (preso)` espalhado por dois objetos com o comportamento de cada estado, incluindo a contagem de tentativas na prisão |
 | **Observer** | GoF | `controle/observador/OuvinteDaPartida.java`, `controle/observador/DifusorDeEventos.java`; no domínio, `dominio/partida/EventosDaPartida.java` | A interface precisa reagir a tudo que acontece (dados, compras, dívidas, propostas) sem o domínio conhecer a interface | O domínio emite eventos; o difusor os converte em visões e avisa os ouvintes. Os métodos `default` vazios deixam a UI implementar só os eventos de que precisa |
@@ -50,17 +53,17 @@ Há um ciclo entre alguns pacotes do domínio (por exemplo, `partida` usa `jogad
 **Uma casa nova** (por exemplo "Parque de Diversões" que cobra uma taxa):
 1. Criar uma subclasse de `Casa` em `dominio/tabuleiro/` implementando `aoParar` e `tipo()`.
 2. Acrescentar o valor em `TipoDeCasa` e a casa na montagem do `Tabuleiro`.
-`Partida`, o controle e as visões continuam iguais. O ponto de edição é a montagem do tabuleiro, que é onde o layout das 28 casas está definido.
+`Partida`, o controle e as visões continuam iguais. O ponto de edição é a montagem do tabuleiro, que é onde o layout das 28 casas está definido. Na interface, `TextosDaInterface` ganha o nome do tipo novo (o compilador cobra).
 
 **Um modo de fim novo** (por exemplo "vence quem chegar a R$ 5.000"):
-1. Criar uma classe que implemente `ModoDeFim` (`temLimite`, `limiteDeRodadas`, `avaliar`), podendo reutilizar `porSobrevivente`.
+1. Criar uma classe que implemente `ModoDeFim` (`avaliar`), podendo reutilizar `porSobrevivente`.
 2. Passá-la a `ControladorDaPartida.iniciarPartida(...)`.
-Nenhum arquivo existente é modificado: é o caso mais próximo do OCP puro.
+O domínio e o controle não mudam: é o caso mais próximo do OCP puro. Para o modo aparecer no diálogo inicial, porém, `DialogoDeInicio` e `FormularioDeInicio` precisam de uma opção nova.
 
 ## 3. Padrões considerados e descartados
 
 - **Singleton**: nada precisa ter instância única global. O controlador e a partida são criados e passados, o que facilita os testes. Um Singleton esconderia a dependência.
-- **Facade**: `ControladorDaPartida` poderia ser lido como uma fachada, mas o papel dele é o de **Controller** do GRASP: recebe comandos e coordena. Uma fachada separada em cima dele não traria nada.
+- **Facade como classe à parte**: o `ControladorDaPartida` já cumpre o papel de uma fachada simples entre a `ui` e o domínio, por ser a única porta de entrada. Ele é, antes disso, o **Controller** do GRASP (recebe comandos e coordena), e uma segunda classe em cima dele só repassaria chamadas.
 - **Mediator**: as classes do domínio já se comunicam por interfaces pequenas (`ContextoDaJogada`, `EventosDaPartida`). Um mediador central viraria uma God class.
 - **Command**: os comandos da interface são métodos do controlador. Não há fila, desfazer ou refazer, que são os motivos para objetos-comando.
 - **Memento**: não existe "desfazer" nem salvar/restaurar partida no escopo.

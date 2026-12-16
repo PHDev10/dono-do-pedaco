@@ -14,11 +14,6 @@ public record ModoComLimite(int limiteDeRodadas) implements ModoDeFim {
     }
 
     @Override
-    public boolean temLimite() {
-        return true;
-    }
-
-    @Override
     public Optional<DesfechoDaPartida> avaliar(SituacaoDaPartida situacao) {
         return porSobrevivente(situacao).or(() -> porLimite(situacao));
     }

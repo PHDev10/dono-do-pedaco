@@ -2,6 +2,7 @@ package br.edu.ifpb.donodopedaco.dominio.tabuleiro;
 
 import br.edu.ifpb.donodopedaco.dominio.jogador.Jogador;
 import br.edu.ifpb.donodopedaco.dominio.partida.ContextoDaJogada;
+import br.edu.ifpb.donodopedaco.dominio.propriedade.Propriedade;
 import java.util.Optional;
 
 /** Casa do tabuleiro. Cada subclasse define seu proprio efeito em aoParar (polimorfismo). */
@@ -44,6 +45,11 @@ public abstract class Casa {
     /** Custo de construir uma melhoria; 0 nas casas que nao aceitam. */
     public int custoDeMelhoria() {
         return 0;
+    }
+
+    /** A propria casa, se puder ser comprada (polimorfismo no lugar de instanceof). */
+    public Optional<Propriedade> comoPropriedade() {
+        return Optional.empty();
     }
 
     /** Grupo de cor para terrenos; vazio nas demais casas. */

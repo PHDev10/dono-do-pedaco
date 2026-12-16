@@ -50,6 +50,27 @@ public class DialogosDaInterfaceTest {
         }
     }
 
+    @Test
+    void nomeEPersonagemSaoObrigatoriosComAteDezoitoCaracteres() {
+        String dezoito = "a".repeat(18);
+        ConfiguracaoDaPartida noLimite = formulario.montar(
+                List.of(dezoito, " Bruno "), List.of(dezoito, "Carro"), false, "");
+        assertEquals(dezoito, noLimite.jogadores().get(0).nome());
+
+        assertMensagem("O nome do jogador 2 deve ter no máximo 18 caracteres.",
+                List.of("Ana", dezoito + "a"), List.of("a", "b"));
+        assertMensagem("Preencha o personagem do jogador 1.", List.of("Ana", "Bruno"), List.of("  ", "b"));
+        assertMensagem("O personagem do jogador 2 deve ter no máximo 18 caracteres.",
+                List.of("Ana", "Bruno"), List.of("a", dezoito + "b"));
+        assertMensagem("Preencha o nome do jogador 1.", List.of("", "Bruno"), List.of("a", "b"));
+    }
+
+    private void assertMensagem(String esperada, List<String> nomes, List<String> personagens) {
+        IllegalArgumentException erro = assertThrows(IllegalArgumentException.class,
+                () -> formulario.montar(nomes, personagens, false, ""));
+        assertEquals(esperada, erro.getMessage());
+    }
+
     private final OpcoesDeTroca opcoes = new OpcoesDeTroca(
             new JogadorVisao("Ana", "Chapeu", 1500, 0, false, false, 2),
             List.of(new JogadorVisao("Bruno", "Carro", 1500, 0, false, false, 0),

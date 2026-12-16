@@ -15,7 +15,7 @@ class ControleDeFase {
 
     void exigir(String comando, FaseDoTurno esperada) {
         if (fase != esperada) {
-            throw new ComandoForaDeFaseException(comando, fase, esperada);
+            throw new ComandoForaDeFaseException(comando, fase);
         }
     }
 
@@ -30,9 +30,7 @@ class ControleDeFase {
             throw new ComandoForaDeFaseException(acao, fase);
         }
         if (!emGestao(permiteQuitacao)) {
-            throw new AcaoNaoPermitidaException("A ação '" + acao + "' não é permitida na fase " + fase
-                    + " (só em " + FaseDoTurno.AGUARDANDO_DADOS + ", " + FaseDoTurno.AGUARDANDO_FIM_DO_TURNO
-                    + (permiteQuitacao ? " e " + FaseDoTurno.AGUARDANDO_QUITACAO : "") + ")");
+            throw new AcaoNaoPermitidaException("Esta ação não é permitida nesta etapa do turno.");
         }
     }
 

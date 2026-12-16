@@ -118,7 +118,7 @@ public class DividasTest extends BasePartidaTest {
         assertThrows(ComandoForaDeFaseException.class, partida::pagarFianca);
         assertThrows(ComandoForaDeFaseException.class, partida::usarCartaDeSaida);
         AcaoNaoPermitidaException erro = assertThrows(AcaoNaoPermitidaException.class, () -> partida.construir(1));
-        assertTrue(erro.getMessage().contains("AGUARDANDO_QUITACAO"));
+        assertTrue(erro.getMessage().contains("etapa do turno"), erro.getMessage());
         assertFalse(partida.podeConstruir(1));
         assertTrue(partida.podeVenderAoBanco(5));
     }

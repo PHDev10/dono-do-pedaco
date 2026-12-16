@@ -57,11 +57,12 @@ public class Terreno extends Propriedade {
     }
 
     @Override
-    Optional<String> impedimentoParaConstruir(Jogador jogador) {
-        Optional<String> dono = impedimentoDeDono(jogador);
-        if (dono.isPresent()) {
-            return dono;
-        }
+    boolean aceitaMelhorias() {
+        return true;
+    }
+
+    @Override
+    Optional<String> impedimentoEspecificoParaConstruir(Jogador jogador) {
         if (!grupo.completoPor(jogador)) {
             return Optional.of("Você precisa ter todo o grupo " + grupo.nome() + " para construir");
         }
@@ -78,11 +79,7 @@ public class Terreno extends Propriedade {
     }
 
     @Override
-    Optional<String> impedimentoParaVenderMelhoria(Jogador jogador) {
-        Optional<String> dono = impedimentoDeDono(jogador);
-        if (dono.isPresent()) {
-            return dono;
-        }
+    Optional<String> impedimentoEspecificoParaVenderMelhoria() {
         if (nivel == 0) {
             return Optional.of(nome() + " não tem melhorias");
         }
@@ -93,11 +90,7 @@ public class Terreno extends Propriedade {
     }
 
     @Override
-    public Optional<String> impedimentoParaNegociar(Jogador jogador) {
-        Optional<String> dono = impedimentoDeDono(jogador);
-        if (dono.isPresent()) {
-            return dono;
-        }
+    Optional<String> impedimentoEspecificoParaNegociar() {
         if (grupo.temMelhorias()) {
             return Optional.of("Venda antes as melhorias do grupo " + grupo.nome() + " para negociar " + nome());
         }
@@ -105,11 +98,7 @@ public class Terreno extends Propriedade {
     }
 
     @Override
-    Optional<String> impedimentoParaVenderAoBanco(Jogador jogador) {
-        Optional<String> dono = impedimentoDeDono(jogador);
-        if (dono.isPresent()) {
-            return dono;
-        }
+    Optional<String> impedimentoEspecificoParaVenderAoBanco() {
         if (grupo.temMelhorias()) {
             return Optional.of("Venda antes as melhorias do grupo " + grupo.nome());
         }

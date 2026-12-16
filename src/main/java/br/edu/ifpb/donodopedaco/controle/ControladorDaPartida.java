@@ -33,8 +33,10 @@ import java.util.Set;
  */
 public class ControladorDaPartida {
 
-    private static final int MINIMO_DE_JOGADORES = 2;
-    private static final int MAXIMO_DE_JOGADORES = 6;
+    public static final int MINIMO_DE_JOGADORES = 2;
+    public static final int MAXIMO_DE_JOGADORES = 6;
+    private static final int SALDO_INICIAL = 1500;
+    private static final int BONUS_DE_VOLTA = 200;
 
     private final Dados dados;
     private final Embaralhador embaralhador;
@@ -54,7 +56,7 @@ public class ControladorDaPartida {
     public ControladorDaPartida(Dados dados, Embaralhador embaralhador) {
         this.dados = dados;
         this.embaralhador = embaralhador;
-        this.regras = new Regras(1500, 200);
+        this.regras = new Regras(SALDO_INICIAL, BONUS_DE_VOLTA);
     }
 
     public void adicionarOuvinte(OuvinteDaPartida ouvinte) {

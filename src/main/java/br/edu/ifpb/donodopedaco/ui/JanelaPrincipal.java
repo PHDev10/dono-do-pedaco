@@ -5,6 +5,8 @@ import java.awt.GraphicsEnvironment;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
@@ -34,6 +36,8 @@ import br.edu.ifpb.donodopedaco.ui.dialogos.DialogosSwing;
  * comandos ao controlador, sem implementar detalhes de cada painel.
  */
 public class JanelaPrincipal extends JFrame {
+
+    private static final Logger LOG = Logger.getLogger(JanelaPrincipal.class.getName());
 
     private final ControladorDaPartida controlador;
     private final OuvinteDaPartida observadorVisual;
@@ -90,7 +94,7 @@ public class JanelaPrincipal extends JFrame {
     }
 
     private void configurarJanela() {
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE); // quem fecha é fecharSePuder()
         DimensionamentoDaJanela.Tamanho tamanho = new DimensionamentoDaJanela()
                 .calcular(GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds());
         setMinimumSize(tamanho.minimo());
@@ -105,10 +109,21 @@ public class JanelaPrincipal extends JFrame {
 
         addWindowListener(new WindowAdapter() {
             @Override
+            public void windowClosing(WindowEvent evento) {
+                fecharSePuder();
+            }
+
+            @Override
             public void windowClosed(WindowEvent evento) {
                 controlador.removerOuvinte(observadorVisual);
             }
         });
+    }
+
+    private void fecharSePuder() {
+        if (new EncerramentoDaJanela(dialogos).podeFechar(controlador.faseAtual())) {
+            dispose();
+        }
     }
 
     private void aoSelecionarCasa(ListSelectionEvent evento) {
@@ -130,6 +145,7 @@ public class JanelaPrincipal extends JFrame {
                     ? "Ocorreu um erro ao executar a ação."
                     : erro.getMessage();
 
+            LOG.log(Level.WARNING, "Ação não realizada", erro);
             registrar("Ação não realizada: " + mensagem);
             dialogos.avisarAcaoNaoRealizada(mensagem);
         } finally {
@@ -172,6 +188,7 @@ public class JanelaPrincipal extends JFrame {
             setTitle(textos.tituloDaJanela(fase));
             atualizarEstadoDosComandos(fase);
         } catch (RuntimeException erro) {
+            LOG.log(Level.WARNING, "Não foi possível atualizar a interface", erro);
             registrar("Não foi possível atualizar a interface: " + erro.getMessage());
         } finally {
             atualizandoTela = false;
@@ -188,6 +205,7 @@ public class JanelaPrincipal extends JFrame {
         try {
             atualizarEstadoDosComandos(controlador.faseAtual());
         } catch (RuntimeException erro) {
+            LOG.log(Level.WARNING, "Não foi possível atualizar os comandos", erro);
             registrar("Não foi possível atualizar os comandos: " + erro.getMessage());
         }
     }

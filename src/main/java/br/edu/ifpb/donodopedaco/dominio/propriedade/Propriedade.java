@@ -6,7 +6,13 @@ import br.edu.ifpb.donodopedaco.dominio.partida.ContextoDaJogada;
 import br.edu.ifpb.donodopedaco.dominio.tabuleiro.Casa;
 import java.util.Optional;
 
-/** Casa que pode ser comprada. O calculo do aluguel e delegado a uma PoliticaDeAluguel. */
+/**
+ * Casa que pode ser comprada. O calculo do aluguel e delegado a uma PoliticaDeAluguel.
+ *
+ * <p>Os quatro metodos {@code impedimentoPara...} sao Template Method: o esqueleto, que e {@code final},
+ * confere o que vale para toda propriedade (se o tipo aceita melhorias e quem e o dono) e so entao chama o
+ * gancho {@code impedimentoEspecificoPara...}, onde a subclasse acrescenta as proprias regras.
+ */
 public abstract class Propriedade extends Casa {
 
     private final int preco;
@@ -32,6 +38,11 @@ public abstract class Propriedade extends Casa {
         }
     }
 
+    @Override
+    public Optional<Propriedade> comoPropriedade() {
+        return Optional.of(this);
+    }
+
     boolean podeSerCompradaPor(Jogador jogador) {
         return dono == null && jogador.podePagar(preco);
     }
@@ -46,6 +57,10 @@ public abstract class Propriedade extends Casa {
     }
 
     // --- melhorias e venda: por padrao a propriedade não aceita melhorias; Terreno sobrescreve ---
+
+    boolean aceitaMelhorias() {
+        return false;
+    }
 
     public Optional<GrupoDeTerrenos> grupoDeTerrenos() {
         return Optional.empty();
@@ -67,16 +82,22 @@ public abstract class Propriedade extends Casa {
         throw new IllegalStateException("Esta propriedade não tem melhorias");
     }
 
-    Optional<String> impedimentoParaConstruir(Jogador jogador) {
-        return Optional.of("Somente terrenos aceitam melhorias");
+    final Optional<String> impedimentoParaConstruir(Jogador jogador) {
+        if (!aceitaMelhorias()) {
+            return Optional.of("Somente terrenos aceitam melhorias");
+        }
+        return impedimentoDeDono(jogador).or(() -> impedimentoEspecificoParaConstruir(jogador));
     }
 
-    Optional<String> impedimentoParaVenderMelhoria(Jogador jogador) {
-        return Optional.of("Somente terrenos têm melhorias");
+    final Optional<String> impedimentoParaVenderMelhoria(Jogador jogador) {
+        if (!aceitaMelhorias()) {
+            return Optional.of("Somente terrenos têm melhorias");
+        }
+        return impedimentoDeDono(jogador).or(this::impedimentoEspecificoParaVenderMelhoria);
     }
 
-    Optional<String> impedimentoParaVenderAoBanco(Jogador jogador) {
-        return impedimentoDeDono(jogador);
+    final Optional<String> impedimentoParaVenderAoBanco(Jogador jogador) {
+        return impedimentoDeDono(jogador).or(this::impedimentoEspecificoParaVenderAoBanco);
     }
 
     /** O banco paga metade do preco de compra. */
@@ -106,11 +127,29 @@ public abstract class Propriedade extends Casa {
     }
 
     /** Motivo pelo qual o jogador nao pode entregar esta propriedade numa troca, ou vazio. */
-    public Optional<String> impedimentoParaNegociar(Jogador jogador) {
-        return impedimentoDeDono(jogador);
+    public final Optional<String> impedimentoParaNegociar(Jogador jogador) {
+        return impedimentoDeDono(jogador).or(this::impedimentoEspecificoParaNegociar);
     }
 
-    protected Optional<String> impedimentoDeDono(Jogador jogador) {
+    // --- ganchos: so sao chamados depois que o esqueleto conferiu o dono; por padrao nada impede ---
+
+    Optional<String> impedimentoEspecificoParaConstruir(Jogador jogador) {
+        return Optional.empty();
+    }
+
+    Optional<String> impedimentoEspecificoParaVenderMelhoria() {
+        return Optional.empty();
+    }
+
+    Optional<String> impedimentoEspecificoParaNegociar() {
+        return Optional.empty();
+    }
+
+    Optional<String> impedimentoEspecificoParaVenderAoBanco() {
+        return Optional.empty();
+    }
+
+    private Optional<String> impedimentoDeDono(Jogador jogador) {
         if (dono != jogador) {
             return Optional.of(nome() + " não pertence a " + jogador.nome());
         }

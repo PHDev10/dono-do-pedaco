@@ -198,8 +198,9 @@ public class ControladorDaPartidaTest {
         assertThrows(ComandoForaDeFaseException.class, c::encerrarTurno);
         c.lancarDados();
         ComandoForaDeFaseException erro = assertThrows(ComandoForaDeFaseException.class, c::lancarDados);
-        assertTrue(erro.getMessage().contains("lancarDados"));
-        assertTrue(erro.getMessage().contains("AGUARDANDO_DECISAO_DE_COMPRA"));
+        assertEquals("lancarDados", erro.comando());
+        assertEquals(FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA, erro.faseAtual());
+        assertFalse(erro.getMessage().contains("_"), erro.getMessage());
         assertThrows(ComandoForaDeFaseException.class, c::encerrarTurno);
     }
 

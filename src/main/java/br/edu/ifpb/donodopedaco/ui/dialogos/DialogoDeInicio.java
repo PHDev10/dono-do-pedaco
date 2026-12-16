@@ -1,5 +1,6 @@
 package br.edu.ifpb.donodopedaco.ui.dialogos;
 
+import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
@@ -33,7 +34,8 @@ public class DialogoDeInicio {
     private final String[] personagensPadrao = { "Chapéu", "Carro", "Cachorro", "Navio", "Sapato", "Ferro" };
     private final List<JTextField> nomes = new ArrayList<>();
     private final List<JTextField> personagens = new ArrayList<>();
-    private final JSpinner quantidade = new JSpinner(new SpinnerNumberModel(3, 2, 6, 1));
+    private final JSpinner quantidade = new JSpinner(new SpinnerNumberModel(3,
+            ControladorDaPartida.MINIMO_DE_JOGADORES, ControladorDaPartida.MAXIMO_DE_JOGADORES, 1));
     private final JRadioButton semLimite = new JRadioButton("Sem limite", true);
     private final JRadioButton comLimite = new JRadioButton("Com limite de rodadas:");
     private final JTextField rodadas = new JTextField("15", 4);

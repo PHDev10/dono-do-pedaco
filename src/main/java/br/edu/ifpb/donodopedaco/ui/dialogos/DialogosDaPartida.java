@@ -8,6 +8,11 @@ public interface DialogosDaPartida {
 
     boolean confirmarFalencia(String nomeDoJogador);
 
+    /** Fechar a janela com a partida em andamento: true para encerrar, false para continuar. */
+    boolean confirmarEncerramento();
+
+    boolean confirmarVendaAoBanco(String nomeDaCasa, int valor);
+
     /** Cria o formulário de uma nova proposta; perguntar de novo nele mantém o que foi preenchido. */
     FormularioDeTroca abrirTroca(OpcoesDeTroca opcoes);
 

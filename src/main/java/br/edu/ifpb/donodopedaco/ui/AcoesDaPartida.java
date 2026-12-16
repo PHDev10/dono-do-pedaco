@@ -70,7 +70,10 @@ public class AcoesDaPartida implements PainelComandos.Acoes {
 
     @Override
     public void venderAoBanco(int indiceCasa) {
-        controlador.venderAoBanco(indiceCasa);
+        String casa = controlador.casas().get(indiceCasa).nome();
+        if (dialogos.confirmarVendaAoBanco(casa, controlador.valorDeVendaAoBanco(indiceCasa))) {
+            controlador.venderAoBanco(indiceCasa);
+        }
     }
 
     @Override

@@ -39,11 +39,11 @@ mvn test                # executa os testes (veja "Executando os testes")
 mvn compile exec:java   # abre o jogo
 ```
 
-Ao abrir o jogo, um diálogo inicial pede de 2 a 6 jogadores (nomes e personagens já vêm preenchidos) e o modo de fim: sem limite ou com um limite de rodadas (o campo de rodadas só fica editável com o limite marcado). O botão "Encerrar" fecha o programa sem abrir a partida.
+Ao abrir o jogo, um diálogo inicial pede de 2 a 6 jogadores (nomes e personagens já vêm preenchidos) e o modo de fim: sem limite ou com um limite de rodadas (o campo de rodadas só fica editável com o limite marcado). Nome e personagem têm até 18 caracteres. O botão "Encerrar" fecha o programa sem abrir a partida. Durante o jogo, fechar a janela, declarar falência e vender ao banco pedem confirmação.
 
 ### Executando os testes
 
-Há três formas, todas com o mesmo resultado (hoje, 214 testes):
+Há três formas, todas com o mesmo resultado (hoje, 230 testes):
 
 1. **Maven:** `mvn test`. Se aparecer "Nothing to compile", use `mvn clean test`.
 2. **Executor de testes** (não depende do painel do VS Code; imprime cada teste com `[OK]` ou `[FALHOU]` e um resumo):
