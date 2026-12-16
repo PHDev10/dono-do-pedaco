@@ -65,7 +65,7 @@ public class GestaoDePatrimonio {
 
     private Propriedade exigir(int indice, Function<Propriedade, Optional<String>> regra) {
         Propriedade propriedade = tabuleiro.propriedadeEm(indice).orElseThrow(
-                () -> new AcaoNaoPermitidaException("A casa " + indice + " nao e uma propriedade"));
+                () -> new AcaoNaoPermitidaException("A casa " + indice + " não é uma propriedade"));
         regra.apply(propriedade).ifPresent(motivo -> {
             throw new AcaoNaoPermitidaException(motivo);
         });

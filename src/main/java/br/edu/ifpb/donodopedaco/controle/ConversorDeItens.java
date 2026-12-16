@@ -31,7 +31,7 @@ class ConversorDeItens {
             case OfertaCartaDeSaida cartas -> new ItemCartaDeSaida(cartas.quantidade());
             case OfertaPropriedade casa -> new ItemPropriedade(tabuleiro.propriedadeEm(casa.indiceDaCasa())
                     .orElseThrow(() -> new AcaoNaoPermitidaException(
-                            "A casa " + casa.indiceDaCasa() + " nao e uma propriedade")));
+                            "A casa " + casa.indiceDaCasa() + " não é uma propriedade")));
         };
     }
 }

@@ -20,6 +20,7 @@ import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.DividaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
 import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
+import br.edu.ifpb.donodopedaco.ui.apresentacao.TextosDaInterface;
 
 /**
  * Apresenta os dados da partida. Mantém os modelos e listas sob seu próprio
@@ -35,6 +36,10 @@ public class PainelInformacoes extends JPanel {
     private final JLabel rotuloTurno = new JLabel("Aguardando partida...", SwingConstants.CENTER);
     private final JLabel rotuloDivida = new JLabel("Sem dívidas pendentes", SwingConstants.CENTER);
 
+    private final TextosDaInterface textos = new TextosDaInterface();
+
+    private Optional<DividaVisao> dividaAtual = Optional.empty();
+    private FaseDoTurno faseAtual = FaseDoTurno.AGUARDANDO_DADOS;
     private boolean atualizandoListas;
 
     public PainelInformacoes() {
@@ -52,6 +57,7 @@ public class PainelInformacoes extends JPanel {
 
         listaCasas.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         listaJogadores.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        listaCasas.addListSelectionListener(evento -> mostrarSituacaoDaDivida());
 
         JPanel painelCasas = new JPanel(new BorderLayout());
         painelCasas.setBorder(BorderFactory.createTitledBorder("Casas / propriedades"));
@@ -100,22 +106,24 @@ public class PainelInformacoes extends JPanel {
             atualizandoListas = false;
         }
 
-        rotuloTurno.setText(
-                "Rodada " + rodada + " - vez de " + jogadorDaVez.nome() + " - fase " + fase);
+        rotuloTurno.setText(textos.cabecalho(rodada, jogadorDaVez.nome(), fase));
+        dividaAtual = divida;
+        faseAtual = fase;
+        mostrarSituacaoDaDivida();
+    }
 
-        rotuloDivida.setText(divida
-                .map(d -> "Dívida: " + d.devedor() + " deve R$ " + d.valor() + " a " + d.credor())
-                .orElse("Sem dívidas pendentes"));
+    private void mostrarSituacaoDaDivida() {
+        rotuloDivida.setText(textos.situacaoDaDivida(dividaAtual, faseAtual, getCasaSelecionada() >= 0));
     }
 
     private String formatarCasa(CasaVisao casa) {
         String dono = casa.dono() == null ? "" : " (dono: " + casa.dono() + ")";
         String preco = casa.preco() > 0 ? " R$ " + casa.preco() : "";
         String melhoria = casa.nivelDeMelhoria() > 0
-                ? " [nível " + casa.nivelDeMelhoria() + "]"
+                ? " [" + textos.melhoria(casa.nivelDeMelhoria()) + "]"
                 : "";
 
-        return casa.indice() + " - " + casa.nome() + " [" + casa.tipo() + "]"
+        return casa.indice() + " - " + casa.nome() + " [" + textos.tipo(casa.tipo()) + "]"
                 + preco + dono + melhoria;
     }
 
@@ -131,6 +139,14 @@ public class PainelInformacoes extends JPanel {
 
     public int getCasaSelecionada() {
         return listaCasas.getSelectedIndex();
+    }
+
+    /** Seleciona a casa na lista (usado pelo clique no tabuleiro); índice fora da lista é ignorado. */
+    public void selecionarCasa(int indice) {
+        if (indice >= 0 && indice < modeloCasas.size()) {
+            listaCasas.setSelectedIndex(indice);
+            listaCasas.ensureIndexIsVisible(indice);
+        }
     }
 
     public void adicionarOuvinteDeSelecao(ListSelectionListener ouvinte) {

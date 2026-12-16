@@ -38,14 +38,14 @@ public abstract class Propriedade extends Casa {
 
     public void comprarPor(Jogador jogador) {
         if (!podeSerCompradaPor(jogador)) {
-            throw new IllegalStateException("Propriedade nao pode ser comprada: " + nome());
+            throw new IllegalStateException("Propriedade não pode ser comprada: " + nome());
         }
         jogador.pagar(preco);
         dono = jogador;
         jogador.adicionarPropriedade(this);
     }
 
-    // --- melhorias e venda: por padrao a propriedade nao aceita melhorias; Terreno sobrescreve ---
+    // --- melhorias e venda: por padrao a propriedade não aceita melhorias; Terreno sobrescreve ---
 
     public Optional<GrupoDeTerrenos> grupoDeTerrenos() {
         return Optional.empty();
@@ -60,11 +60,11 @@ public abstract class Propriedade extends Casa {
     }
 
     void adicionarMelhoria() {
-        throw new IllegalStateException("Esta propriedade nao aceita melhorias");
+        throw new IllegalStateException("Esta propriedade não aceita melhorias");
     }
 
     void removerMelhoria() {
-        throw new IllegalStateException("Esta propriedade nao tem melhorias");
+        throw new IllegalStateException("Esta propriedade não tem melhorias");
     }
 
     Optional<String> impedimentoParaConstruir(Jogador jogador) {
@@ -72,7 +72,7 @@ public abstract class Propriedade extends Casa {
     }
 
     Optional<String> impedimentoParaVenderMelhoria(Jogador jogador) {
-        return Optional.of("Somente terrenos tem melhorias");
+        return Optional.of("Somente terrenos têm melhorias");
     }
 
     Optional<String> impedimentoParaVenderAoBanco(Jogador jogador) {
@@ -112,7 +112,7 @@ public abstract class Propriedade extends Casa {
 
     protected Optional<String> impedimentoDeDono(Jogador jogador) {
         if (dono != jogador) {
-            return Optional.of(nome() + " nao pertence a " + jogador.nome());
+            return Optional.of(nome() + " não pertence a " + jogador.nome());
         }
         return Optional.empty();
     }

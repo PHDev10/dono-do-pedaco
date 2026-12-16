@@ -1,115 +1,91 @@
 package br.edu.ifpb.donodopedaco.ui.components;
 
+import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.ui.apresentacao.ApresentacaoDoTabuleiro;
+import br.edu.ifpb.donodopedaco.ui.apresentacao.DescricaoDaCasa;
+import br.edu.ifpb.donodopedaco.ui.apresentacao.GradeDoTabuleiro;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
+import java.util.ArrayList;
 import java.util.List;
-
+import java.util.function.IntConsumer;
 import javax.swing.BorderFactory;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-
-import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
 
 /**
  * Componente visual do tabuleiro. Não é uma janela: pode ser incorporado
- * em qualquer contêiner Swing.
+ * em qualquer contêiner Swing. Só posiciona e desenha; o que mostrar vem da apresentação.
  */
 public class PainelTabuleiro extends JPanel {
 
-    private static final int QUANTIDADE_CASAS = 28;
-
-    private final JLabel[] casas = new JLabel[QUANTIDADE_CASAS];
-    private final Color[] coresJogadores = {
-            new Color(220, 60, 60),
-            new Color(50, 100, 220),
-            new Color(40, 160, 80),
-            new Color(180, 100, 210),
-            new Color(230, 150, 30),
-            new Color(30, 160, 170)
-    };
+    private final GradeDoTabuleiro grade = new GradeDoTabuleiro();
+    private final ApresentacaoDoTabuleiro apresentacao = new ApresentacaoDoTabuleiro();
+    private final List<CasaPainel> casas = new ArrayList<>();
+    private final JPanel centro;
+    private IntConsumer aoClicarNaCasa = indice -> { };
 
     public PainelTabuleiro(
             PainelComandos painelComandos,
             PainelHistorico painelHistorico,
             PainelInformacoes painelInformacoes) {
 
-        super(new GridBagLayout());
+        super(null); // as posições vêm da GradeDoTabuleiro (ver doLayout)
 
         if (painelComandos == null || painelHistorico == null || painelInformacoes == null) {
             throw new IllegalArgumentException("Os painéis internos do tabuleiro são obrigatórios.");
         }
 
-        criarCasas();
-        montarTabuleiro(painelComandos, painelHistorico, painelInformacoes);
-    }
-
-    private void criarCasas() {
-        for (int i = 0; i < casas.length; i++) {
-            JLabel casa = new JLabel(
-                    "<html><div style='text-align:center'><b>" + i + "</b></div></html>",
-                    SwingConstants.CENTER);
-
-            casa.setOpaque(true);
-            casa.setBackground(new Color(245, 245, 235));
-            casa.setBorder(BorderFactory.createLineBorder(Color.BLACK));
-            casa.setFont(new Font("Arial", Font.PLAIN, 11));
-            casa.setPreferredSize(new Dimension(76, 66));
-            casa.setToolTipText("Posição " + i);
-            casas[i] = casa;
-        }
-    }
-
-    private void montarTabuleiro(
-            PainelComandos painelComandos,
-            PainelHistorico painelHistorico,
-            PainelInformacoes painelInformacoes) {
-
         setBackground(new Color(225, 225, 215));
-
-        GridBagConstraints restricoes = new GridBagConstraints();
-        restricoes.fill = GridBagConstraints.BOTH;
-        restricoes.weightx = 1;
-        restricoes.weighty = 1;
-
-        // Perímetro de uma grade 8x8, sentido horário; cantos nos índices 0, 7, 14 e 21.
-        for (int i = 0; i <= 7; i++) {
-            adicionarCasa(restricoes, i, i, 0);
+        for (int i = 0; i < grade.quantidadeDeCasas(); i++) {
+            CasaPainel casa = new CasaPainel(i, indice -> aoClicarNaCasa.accept(indice));
+            casas.add(casa);
+            add(casa);
         }
-        for (int i = 8; i <= 13; i++) {
-            adicionarCasa(restricoes, i, 7, i - 7);
-        }
-        for (int i = 14; i <= 21; i++) {
-            adicionarCasa(restricoes, i, 21 - i, 7);
-        }
-        for (int i = 22; i <= 27; i++) {
-            adicionarCasa(restricoes, i, 0, 28 - i);
-        }
-
-        GridBagConstraints centro = (GridBagConstraints) restricoes.clone();
-        centro.gridx = 1;
-        centro.gridy = 1;
-        centro.gridwidth = 6;
-        centro.gridheight = 6;
-        centro.weightx = 8;
-        centro.weighty = 8;
-
-        add(criarPainelCentral(painelComandos, painelHistorico, painelInformacoes), centro);
+        centro = criarPainelCentral(painelComandos, painelHistorico, painelInformacoes);
+        add(centro);
     }
 
-    private void adicionarCasa(GridBagConstraints base, int indice, int x, int y) {
-        GridBagConstraints restricoes = (GridBagConstraints) base.clone();
-        restricoes.gridx = x;
-        restricoes.gridy = y;
-        restricoes.gridwidth = 1;
-        restricoes.gridheight = 1;
-        restricoes.weightx = 1;
-        restricoes.weighty = 1;
-        add(casas[indice], restricoes);
+    /** Quem deve saber que o usuário clicou numa casa (recebe o índice). */
+    public void aoClicarNaCasa(IntConsumer ouvinte) {
+        aoClicarNaCasa = ouvinte;
+    }
+
+    /** {@code jogadorDaVez} nulo significa que ninguém é destacado. */
+    public void atualizar(List<CasaVisao> visoes, List<JogadorVisao> jogadores, JogadorVisao jogadorDaVez) {
+        for (DescricaoDaCasa descricao : apresentacao.descrever(visoes, jogadores, jogadorDaVez)) {
+            casas.get(descricao.indice()).mostrar(descricao);
+        }
+    }
+
+    /** Destaca a casa selecionada na lista; -1 não destaca nenhuma. */
+    public void destacarCasa(int indiceSelecionado) {
+        for (int i = 0; i < casas.size(); i++) {
+            casas.get(i).destacar(i == indiceSelecionado);
+        }
+    }
+
+    @Override
+    public void doLayout() {
+        for (int i = 0; i < casas.size(); i++) {
+            casas.get(i).setBounds(grade.casa(i, getSize()));
+        }
+        centro.setBounds(grade.centro(getSize()));
+    }
+
+    @Override
+    public Dimension getPreferredSize() {
+        return grade.tamanho(new Dimension(110, 74));
+    }
+
+    @Override
+    public Dimension getMinimumSize() {
+        return getPreferredSize();
+    }
+
+    List<CasaPainel> casas() {
+        return List.copyOf(casas);
     }
 
     private JPanel criarPainelCentral(
@@ -129,53 +105,5 @@ public class PainelTabuleiro extends JPanel {
         central.add(painelHistorico, BorderLayout.SOUTH);
 
         return central;
-    }
-
-    /**
-     * Atualiza os nomes dos jogadores em suas respectivas casas.
-     * JogadorVisao.posicao() utiliza o índice da casa no tabuleiro.
-     */
-    public void atualizarPosicoes(List<JogadorVisao> jogadores) {
-        StringBuilder[] ocupantes = new StringBuilder[QUANTIDADE_CASAS];
-
-        for (int i = 0; i < ocupantes.length; i++) {
-            ocupantes[i] = new StringBuilder();
-        }
-
-        for (int i = 0; i < jogadores.size(); i++) {
-            JogadorVisao jogador = jogadores.get(i);
-            int indiceCasa = jogador.posicao();
-
-            if (indiceCasa < 0 || indiceCasa >= QUANTIDADE_CASAS) {
-                continue;
-            }
-
-            if (ocupantes[indiceCasa].length() > 0) {
-                ocupantes[indiceCasa].append("<br>");
-            }
-
-            Color cor = coresJogadores[i % coresJogadores.length];
-            String corHex = String.format(
-                    "#%02X%02X%02X", cor.getRed(), cor.getGreen(), cor.getBlue());
-
-            ocupantes[indiceCasa].append("<span style='color:")
-                    .append(corHex)
-                    .append("'>")
-                    .append(escaparHtml(jogador.nome()))
-                    .append("</span>");
-        }
-
-        for (int i = 0; i < casas.length; i++) {
-            casas[i].setText(
-                    "<html><div style='text-align:center'><b>" + i + "</b><br>"
-                            + ocupantes[i] + "</div></html>");
-        }
-    }
-
-    private String escaparHtml(String texto) {
-        return texto.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;");
     }
 }

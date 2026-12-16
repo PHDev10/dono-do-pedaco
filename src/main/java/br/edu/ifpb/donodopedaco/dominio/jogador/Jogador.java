@@ -47,7 +47,7 @@ public class Jogador {
     public void pagar(int valor) {
         exigirValorNaoNegativo(valor);
         if (valor > saldo) {
-            throw new IllegalStateException(nome + " nao tem saldo para pagar R$ " + valor);
+            throw new IllegalStateException(nome + " não tem saldo para pagar R$ " + valor);
         }
         saldo -= valor;
     }
@@ -122,7 +122,7 @@ public class Jogador {
 
     Carta retirarCartaDeSaida() {
         if (!temCartaDeSaida()) {
-            throw new IllegalStateException(nome + " nao tem carta de saida da Prisao");
+            throw new IllegalStateException(nome + " não tem carta de saída da Prisão");
         }
         return cartasDeSaida.remove(cartasDeSaida.size() - 1);
     }
@@ -188,7 +188,7 @@ public class Jogador {
 
     private void exigirValorNaoNegativo(int valor) {
         if (valor < 0) {
-            throw new IllegalArgumentException("Valor nao pode ser negativo: " + valor);
+            throw new IllegalArgumentException("Valor não pode ser negativo: " + valor);
         }
     }
 }

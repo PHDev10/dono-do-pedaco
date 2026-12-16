@@ -30,8 +30,8 @@ class ControleDeFase {
             throw new ComandoForaDeFaseException(acao, fase);
         }
         if (!emGestao(permiteQuitacao)) {
-            throw new AcaoNaoPermitidaException("A acao '" + acao + "' nao e permitida na fase " + fase
-                    + " (so em " + FaseDoTurno.AGUARDANDO_DADOS + ", " + FaseDoTurno.AGUARDANDO_FIM_DO_TURNO
+            throw new AcaoNaoPermitidaException("A ação '" + acao + "' não é permitida na fase " + fase
+                    + " (só em " + FaseDoTurno.AGUARDANDO_DADOS + ", " + FaseDoTurno.AGUARDANDO_FIM_DO_TURNO
                     + (permiteQuitacao ? " e " + FaseDoTurno.AGUARDANDO_QUITACAO : "") + ")");
         }
     }

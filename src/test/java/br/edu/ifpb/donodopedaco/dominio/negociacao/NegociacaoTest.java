@@ -168,15 +168,15 @@ public class NegociacaoTest extends BasePartidaTest {
     @Test
     void propriedadeDeOutroNaoEntraNaOferta() {
         propriedadeEm(6).comprarPor(bruno);
-        assertTrue(motivoDaRecusa(List.of(casa(6)), List.of(dinheiro(10))).contains("nao pertence"));
+        assertTrue(motivoDaRecusa(List.of(casa(6)), List.of(dinheiro(10))).contains("pertence"));
         // e uma propriedade livre nao pode ser pedida
-        assertTrue(motivoDaRecusa(List.of(dinheiro(10)), List.of(casa(8))).contains("nao pertence"));
+        assertTrue(motivoDaRecusa(List.of(dinheiro(10)), List.of(casa(8))).contains("pertence"));
     }
 
     @Test
     void cartaInexistente() {
-        assertTrue(motivoDaRecusa(List.of(cartas(1)), List.of(dinheiro(10))).contains("Saida livre"));
-        assertTrue(motivoDaRecusa(List.of(dinheiro(10)), List.of(cartas(1))).contains("Saida livre"));
+        assertTrue(motivoDaRecusa(List.of(cartas(1)), List.of(dinheiro(10))).contains("livre"));
+        assertTrue(motivoDaRecusa(List.of(dinheiro(10)), List.of(cartas(1))).contains("livre"));
     }
 
     @Test

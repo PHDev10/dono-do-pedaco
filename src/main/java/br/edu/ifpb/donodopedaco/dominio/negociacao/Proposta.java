@@ -25,10 +25,10 @@ public class Proposta {
     /** Motivo pelo qual a troca nao pode acontecer agora, ou vazio se pode. */
     public Optional<String> validar() {
         if (proponente == destinatario) {
-            return Optional.of("Nao e possivel negociar consigo mesmo");
+            return Optional.of("Não é possível negociar consigo mesmo");
         }
         if (destinatario.falido() || proponente.falido()) {
-            return Optional.of("Jogador falido nao participa de negociacoes");
+            return Optional.of("Jogador falido não participa de negociações");
         }
         if (oferece.isEmpty() || pede.isEmpty()) {
             return Optional.of("A troca precisa ter ao menos um item de cada lado");

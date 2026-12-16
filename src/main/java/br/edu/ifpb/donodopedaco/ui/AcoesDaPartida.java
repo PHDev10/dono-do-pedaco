@@ -2,9 +2,14 @@ package br.edu.ifpb.donodopedaco.ui;
 
 import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.dominio.partida.AcaoNaoPermitidaException;
 import br.edu.ifpb.donodopedaco.ui.components.PainelComandos;
 import br.edu.ifpb.donodopedaco.ui.dialogos.DialogosDaPartida;
+import br.edu.ifpb.donodopedaco.ui.dialogos.FormularioDeTroca;
+import br.edu.ifpb.donodopedaco.ui.dialogos.OpcoesDeTroca;
+import br.edu.ifpb.donodopedaco.ui.dialogos.PedidoDeTroca;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Adapter (GoF): traduz o contrato de comandos da interface para as operações
@@ -82,13 +87,27 @@ public class AcoesDaPartida implements PainelComandos.Acoes {
 
     @Override
     public void proporTroca() {
-        String proponente = controlador.jogadorDaVez().nome();
-        List<String> destinatarios = controlador.jogadores().stream()
-                .filter(j -> !j.falido() && !j.nome().equals(proponente))
-                .map(JogadorVisao::nome)
+        JogadorVisao proponente = controlador.jogadorDaVez();
+        List<JogadorVisao> destinatarios = controlador.jogadores().stream()
+                .filter(j -> !j.falido() && !j.nome().equals(proponente.nome()))
                 .toList();
-        dialogos.perguntarTroca(proponente, destinatarios, controlador.casas())
-                .ifPresent(p -> controlador.proporTroca(p.destinatario(), p.oferece(), p.pede()));
+        FormularioDeTroca formulario = dialogos.abrirTroca(
+                new OpcoesDeTroca(proponente, destinatarios, controlador.casas()));
+        Optional<PedidoDeTroca> pedido = formulario.perguntar();
+        while (pedido.isPresent() && !enviar(pedido.get())) {
+            pedido = formulario.perguntar();
+        }
+    }
+
+    /** False se o domínio recusou a proposta: o motivo já foi avisado e o formulário deve reabrir. */
+    private boolean enviar(PedidoDeTroca pedido) {
+        try {
+            controlador.proporTroca(pedido.destinatario(), pedido.oferece(), pedido.pede());
+            return true;
+        } catch (AcaoNaoPermitidaException recusa) {
+            dialogos.avisarAcaoNaoRealizada(recusa.getMessage());
+            return false;
+        }
     }
 
     @Override

@@ -19,7 +19,7 @@ public class GerenteDeNegociacao {
     public void propor(Jogador proponente, Jogador destinatario, List<ItemDeNegociacao> oferece,
                        List<ItemDeNegociacao> pede) {
         if (pendente != null) {
-            throw new AcaoNaoPermitidaException("Ja existe uma proposta pendente");
+            throw new AcaoNaoPermitidaException("Já existe uma proposta pendente");
         }
         Proposta proposta = new Proposta(proponente, destinatario, oferece, pede);
         proposta.validar().ifPresent(motivo -> {
@@ -69,7 +69,7 @@ public class GerenteDeNegociacao {
 
     private Proposta exigirPendente() {
         if (pendente == null) {
-            throw new AcaoNaoPermitidaException("Nao ha proposta pendente");
+            throw new AcaoNaoPermitidaException("Não há proposta pendente");
         }
         return pendente;
     }

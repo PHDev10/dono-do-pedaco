@@ -29,11 +29,11 @@ public class GestaoDeDividas {
 
     /** Quita a divida atual (exige saldo); devolve true se ainda restam dividas na fila. */
     public boolean quitarAtual() {
-        Divida divida = fila.atual().orElseThrow(() -> new AcaoNaoPermitidaException("Nao ha divida pendente"));
+        Divida divida = fila.atual().orElseThrow(() -> new AcaoNaoPermitidaException("Não há dívida pendente"));
         if (!temSaldoPara(divida)) {
             throw new AcaoNaoPermitidaException("Saldo insuficiente (R$ " + divida.devedor().saldo()
-                    + ") para quitar a divida de R$ " + divida.valor()
-                    + ": venda melhorias ou propriedades, ou declare falencia");
+                    + ") para quitar a dívida de R$ " + divida.valor()
+                    + ": venda melhorias ou propriedades, ou declare falência");
         }
         fila.removerAtual();
         transferir(divida.devedor(), divida.credor(), divida.valor());

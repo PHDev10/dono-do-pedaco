@@ -19,7 +19,8 @@ public class PainelDeResultado extends JPanel {
     public PainelDeResultado(ResultadoDaPartida resultado) {
         super(new BorderLayout(8, 8));
         JPanel topo = new JPanel(new GridLayout(3, 1));
-        topo.add(new JLabel("Vencedor(es): " + String.join(", ", resultado.vencedores())));
+        String rotulo = resultado.vencedores().size() == 1 ? "Vencedor: " : "Vencedores: ";
+        topo.add(new JLabel(rotulo + String.join(", ", resultado.vencedores())));
         topo.add(new JLabel("Motivo: " + resultado.motivo()));
         topo.add(new JLabel("Rodadas jogadas: " + resultado.rodadasJogadas()));
 

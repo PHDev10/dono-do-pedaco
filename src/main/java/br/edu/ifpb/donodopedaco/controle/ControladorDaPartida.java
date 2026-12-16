@@ -231,7 +231,7 @@ public class ControladorDaPartida {
 
     private Partida partidaIniciada() {
         if (partida == null) {
-            throw new IllegalStateException("A partida ainda nao foi iniciada");
+            throw new IllegalStateException("A partida ainda não foi iniciada");
         }
         return partida;
     }

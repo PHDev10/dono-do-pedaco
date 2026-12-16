@@ -26,7 +26,7 @@ class AcoesDeNegociacao {
             throw new ComandoForaDeFaseException("proporTroca", fase.atual());
         }
         if (!fase.podeNegociar()) {
-            throw new AcaoNaoPermitidaException("A acao 'proporTroca' nao e permitida na fase " + fase.atual());
+            throw new AcaoNaoPermitidaException("A ação 'proporTroca' não é permitida na fase " + fase.atual());
         }
         negociacao.propor(ordem.atual(), destinatario, oferece, pede);
         faseAntesDaProposta = fase.atual();

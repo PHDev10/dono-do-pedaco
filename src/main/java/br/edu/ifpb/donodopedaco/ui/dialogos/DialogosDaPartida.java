@@ -1,18 +1,15 @@
 package br.edu.ifpb.donodopedaco.ui.dialogos;
 
-import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.PropostaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
-import java.util.List;
-import java.util.Optional;
 
 /** Perguntas e avisos ao usuário. Separado da janela para a lógica da interface ser testável sem tela. */
 public interface DialogosDaPartida {
 
     boolean confirmarFalencia(String nomeDoJogador);
 
-    /** Vazio se o jogador desistiu. */
-    Optional<PedidoDeTroca> perguntarTroca(String proponente, List<String> destinatarios, List<CasaVisao> casas);
+    /** Cria o formulário de uma nova proposta; perguntar de novo nele mantém o que foi preenchido. */
+    FormularioDeTroca abrirTroca(OpcoesDeTroca opcoes);
 
     RespostaDaProposta perguntarResposta(PropostaVisao proposta);
 

@@ -148,6 +148,6 @@ public class FimDePartidaTest extends BasePartidaTest {
         DesfechoDaPartida desfecho = partida.desfecho().orElseThrow();
         assertEquals(1, desfecho.rodadasJogadas());
         assertEquals(2, desfecho.vencedores().size()); // Ana e Bruno empatados
-        assertTrue(desfecho.motivo().startsWith("Limite de 1 rodadas"));
+        assertTrue(desfecho.motivo().startsWith("Limite de 1 rodada"));
     }
 }

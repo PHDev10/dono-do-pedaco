@@ -17,7 +17,7 @@ public class ItemDinheiro implements ItemDeNegociacao {
             return Optional.of("O valor em dinheiro precisa ser positivo");
         }
         if (!dono.podePagar(valor)) {
-            return Optional.of(dono.nome() + " nao tem R$ " + valor + " (saldo R$ " + dono.saldo() + ")");
+            return Optional.of(dono.nome() + " não tem R$ " + valor + " (saldo R$ " + dono.saldo() + ")");
         }
         return Optional.empty();
     }

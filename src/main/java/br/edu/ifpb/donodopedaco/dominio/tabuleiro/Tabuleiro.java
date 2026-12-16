@@ -75,7 +75,7 @@ public class Tabuleiro {
 
     public Casa casaEm(int indice) {
         if (indice < 0 || indice >= casas.size()) {
-            throw new IllegalArgumentException("Indice de casa invalido: " + indice);
+            throw new IllegalArgumentException("Índice de casa inválido: " + indice);
         }
         return casas.get(indice);
     }
