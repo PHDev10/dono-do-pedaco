@@ -22,7 +22,7 @@ Base: `br.edu.ifpb.donodopedaco`.
 | `dominio.divida` | Dívidas pendentes, fila de dívidas, `GestaoDeDividas` e `ProcessoDeFalencia` |
 | `dominio.negociacao` | Proposta de troca, itens de negociação (dinheiro, propriedade, carta de Saída livre) e `GerenteDeNegociacao` |
 | `dominio.partida` | `Partida` (turnos), fases, modos de fim, desfecho, regras, eventos do domínio e exceções |
-| `ui` | Interface Swing: janela, painéis (`ui.components`) e diálogos (`ui.dialogos`); só aqui existe Swing |
+| `ui` | Interface Swing: janela, painéis (`ui.components`), diálogos (`ui.dialogos`) e apresentação sem Swing (`ui.apresentacao`: textos, cores e geometria do tabuleiro); só em `ui` existe Swing |
 
 ## Tipos que a interface importa
 
@@ -106,7 +106,7 @@ Registre com `adicionarOuvinte(...)`. Os eventos chegam durante o comando que os
 | `melhoriaConstruida(jogador, casa, nivel)` / `melhoriaVendida(jogador, casa, nivel)` | `nivel` é o novo nível do terreno (0 a 5; 5 = hotel) |
 | `propriedadeVendidaAoBanco(jogador, casa, valor)` | venda ao banco concluída |
 | `dividaPendente(devedor, credor, valor)` | saldo não cobre uma cobrança; `credor` é o nome do jogador ou `"Banco"`; fase vira `AGUARDANDO_QUITACAO` |
-| `dividaQuitada(devedor, credor, valor)` | dívida paga (vem com `saldoAlterado`; `aluguelPago`/`impostoPago` só chegam quando o pagamento ocorre de fato) |
+| `dividaQuitada(devedor, valor)` | dívida paga (vem com `saldoAlterado`; `aluguelPago`/`impostoPago` só chegam quando o pagamento ocorre de fato) |
 | `jogadorFalido(jogador, credor)` | falência declarada; `credor` é o nome ou `"Banco"` |
 | `propostaFeita(proposta)` | proposta registrada; logo depois a fase vira `AGUARDANDO_RESPOSTA_DE_PROPOSTA` (consulte `propostaPendente()` depois do comando, não dentro do evento) |
 | `propostaAceita(proposta)` | troca executada (vem com `saldoAlterado` dos dois lados) |
@@ -118,11 +118,22 @@ Registre com `adicionarOuvinte(...)`. Os eventos chegam durante o comando que os
 
 - `JogadorVisao(nome, personagem, saldo, posicao, falido, preso, cartasDeSaida)` (o construtor antigo de 5 campos continua existindo)
 - `DividaVisao(devedor, credor, valor)`: `credor` é o nome do jogador ou `"Banco"`.
-- `ResumoDoJogador(nome, personagem, saldoFinal, patrimonio, propriedades, falido, rodadaDaFalencia)`: `propriedades` é a lista de nomes; `rodadaDaFalencia` é 0 se não faliu.
+- `ResumoDoJogador(nome, personagem, saldoFinal, patrimonio, propriedades, falido, rodadaDaFalencia)`: `propriedades` é a quantidade; `rodadaDaFalencia` é 0 se não faliu.
 - `ResultadoDaPartida(motivo, vencedores, rodadasJogadas, resumos)`: `vencedores` é a lista de nomes (vários em caso de empate); `resumos` vem ordenado: não falidos primeiro, depois maior patrimônio.
-- `PropostaVisao(proponente, destinatario, oferece, pede)`: `oferece` e `pede` são listas de textos já prontos ("R$ 100", "Mangabeira (casa 8)", "1 carta de Saida livre").
+- `PropostaVisao(proponente, destinatario, oferece, pede)`: `oferece` e `pede` são listas de textos já prontos ("R$ 100", "Mangabeira (casa 8)", "1 carta de Saída livre").
 - `ItemOferecido` (interface selada) com os records públicos `OfertaDinheiro(int valor)`, `OfertaPropriedade(int indiceDaCasa)` e `OfertaCartaDeSaida(int quantidade)`. Crie com `new`, por exemplo `new OfertaDinheiro(100)`.
 - `CasaVisao(indice, nome, tipo, preco, dono, grupo, nivelDeMelhoria, custoDeMelhoria)` (o construtor antigo de 6 campos continua existindo; `nivelDeMelhoria` vai de 0 a 5 e `custoDeMelhoria` é 0 fora dos terrenos): `preco` é 0 se a casa não se compra; `dono` é o nome do dono ou `null`; `grupo` é a cor do terreno (`""` nas demais). `grupo` foi acrescentado ao mínimo pedido para a UI poder colorir o tabuleiro.
+
+## Interface (pacote `ui`)
+
+Nada desta seção faz parte do contrato com a lógica; serve para quem mexe na interface.
+
+- **Tabuleiro** (`PainelTabuleiro`): cada casa (`CasaPainel`) mostra o número, o nome em até 2 linhas, a faixa do grupo de cor, o dono (na cor dele), o nível (`C1` a `C4` ou `Hotel`) e as fichas dos jogadores com a inicial. Ficha quadrada com "P" é jogador preso; borda grossa é o jogador da vez; falido não aparece. O nome completo, o tipo, o preço, o dono e o nível ficam no tooltip.
+- **Atualização**: `PainelTabuleiro.atualizar(casas, jogadores, jogadorDaVez)` (`jogadorDaVez` é `null` depois do fim), `destacarCasa(indice)` (`-1` para nenhuma) e `aoClicarNaCasa(IntConsumer)`.
+- **Seleção**: clicar numa casa chama `PainelInformacoes.selecionarCasa(indice)`; selecionar na lista destaca a casa no tabuleiro. A `JanelaPrincipal` liga os dois painéis, que não se conhecem.
+- **Apresentação sem Swing** (`ui.apresentacao`): `ApresentacaoDoTabuleiro` monta uma `DescricaoDaCasa` (com as `FichaDeJogador`) para cada casa; `PaletaDoTabuleiro` tem as cores por grupo (cinza se desconhecido), tipo de casa e jogador; `GradeDoTabuleiro`, `GradeDeFichas` e `QuebraDeTexto` fazem a geometria; `TextosDaInterface` traduz fases e tipos, cuida do plural e do título da janela.
+- **Troca**: `DialogosDaPartida.abrirTroca(OpcoesDeTroca)` devolve um `FormularioDeTroca`. Cada lado tem dinheiro, várias propriedades e a quantidade de cartas de Saída livre (`JogadorVisao.cartasDeSaida()`). Se o domínio recusar a proposta, o motivo é avisado e o mesmo formulário reabre com os valores preenchidos, até dar certo ou o usuário cancelar. Proposta recusada assim não vai para o histórico.
+- **Diálogos em português**: `RotulosDosDialogos` troca os botões padrão do `JOptionPane` por "Sim", "Não" e "Cancelar".
 
 ## As 28 casas (índices fixos)
 
@@ -171,7 +182,7 @@ A Prisão (7) é só visita para quem passa; quem é preso fica nessa casa.
 ## Dívidas, falência e fim de partida
 
 - **Saldo nunca fica negativo.** Se o saldo cobre a cobrança (aluguel, imposto, carta, fiança obrigatória), ela é paga na hora. Senão nasce uma dívida pendente e a fase vira `AGUARDANDO_QUITACAO`. Com dívida na fila, novas cobranças também entram na fila (ordem de chegada). Cartas "pagar a todos" geram uma dívida por credor.
-- **Em `AGUARDANDO_QUITACAO`** só valem `venderMelhoria`, `venderAoBanco`, `quitarDivida` e `declararFalencia`. Dobrada com dívida: depois de quitar, a jogada extra é mantida. "Receber de todos" tira de cada um no máximo o que ele tem (não gera dívida).
+- **Em `AGUARDANDO_QUITACAO`** só valem `venderMelhoria`, `venderAoBanco`, `quitarDivida` e `declararFalencia`. Dupla com dívida: depois de quitar, a jogada extra é mantida. "Receber de todos" tira de cada um no máximo o que ele tem (não gera dívida).
 - **Fiança obrigatória** (3ª tentativa na prisão) sem saldo vira dívida com o banco; o jogador é solto e anda normalmente.
 - **Falência**: saldo, propriedades (sem melhorias) e cartas de Saída livre vão para o credor da dívida atual; se o credor é o banco, as propriedades voltam a ficar à venda e as cartas voltam ao baralho. As dívidas pendentes são canceladas, o turno acaba e o jogador sai da rotação (`falido = true` na `JogadorVisao`).
 - **`ModoSemLimite`**: termina quando resta um único jogador solvente, que vence.

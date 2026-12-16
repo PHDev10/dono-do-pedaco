@@ -11,6 +11,6 @@ class CartaIrParaPrisao extends Carta {
 
     @Override
     public void aplicar(Jogador jogador, ContextoDaJogada contexto) {
-        contexto.enviarParaPrisao(jogador, "Carta de Sorte ou Reves");
+        contexto.enviarParaPrisao(jogador, "Carta de Sorte ou Revés");
     }
 }

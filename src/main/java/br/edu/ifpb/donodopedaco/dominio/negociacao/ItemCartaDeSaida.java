@@ -17,7 +17,7 @@ public class ItemCartaDeSaida implements ItemDeNegociacao {
             return Optional.of("A quantidade de cartas precisa ser positiva");
         }
         if (dono.quantidadeDeCartasDeSaida() < quantidade) {
-            return Optional.of(dono.nome() + " nao tem " + quantidade + " carta(s) de Saida livre");
+            return Optional.of(dono.nome() + " não tem " + descrever());
         }
         return Optional.empty();
     }
@@ -29,7 +29,7 @@ public class ItemCartaDeSaida implements ItemDeNegociacao {
 
     @Override
     public String descrever() {
-        return quantidade + (quantidade == 1 ? " carta" : " cartas") + " de Saida livre";
+        return quantidade + (quantidade == 1 ? " carta" : " cartas") + " de Saída livre";
     }
 
     @Override

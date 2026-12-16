@@ -387,7 +387,7 @@ public class ControladorDaPartidaTest {
         assertEquals(FaseDoTurno.FIM_DE_PARTIDA, c.faseAtual());
         ResultadoDaPartida resultado = c.resultado().orElseThrow();
         assertEquals(List.of("Bruno"), resultado.vencedores());
-        assertEquals("Limite de 1 rodadas atingido", resultado.motivo());
+        assertEquals("Limite de 1 rodada atingido", resultado.motivo());
         assertEquals(List.of("Bruno", "Ana"), resultado.resumos().stream().map(ResumoDoJogador::nome).toList());
         ResumoDoJogador bruno = resultado.resumos().get(0);
         assertEquals(1400, bruno.saldoFinal());

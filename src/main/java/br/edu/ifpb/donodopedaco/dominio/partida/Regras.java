@@ -5,7 +5,7 @@ public record Regras(int saldoInicial, int bonusDeVolta) {
 
     public Regras {
         if (saldoInicial < 0 || bonusDeVolta < 0) {
-            throw new IllegalArgumentException("Valores das regras nao podem ser negativos");
+            throw new IllegalArgumentException("Valores das regras não podem ser negativos");
         }
     }
 }

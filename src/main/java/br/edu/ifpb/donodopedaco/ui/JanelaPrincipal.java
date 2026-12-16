@@ -19,6 +19,7 @@ import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.DividaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
 import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
+import br.edu.ifpb.donodopedaco.ui.apresentacao.TextosDaInterface;
 import br.edu.ifpb.donodopedaco.ui.components.EstadoDosComandos;
 import br.edu.ifpb.donodopedaco.ui.components.PainelComandos;
 import br.edu.ifpb.donodopedaco.ui.components.PainelHistorico;
@@ -45,6 +46,7 @@ public class JanelaPrincipal extends JFrame {
     private final DialogosDaPartida dialogos;
     private final CoordenadorDeDialogos coordenadorDeDialogos;
 
+    private final TextosDaInterface textos = new TextosDaInterface();
     private boolean atualizandoTela;
 
     public JanelaPrincipal(ControladorDaPartida controlador) {
@@ -53,7 +55,7 @@ public class JanelaPrincipal extends JFrame {
 
     /** Permite trocar os diálogos (por exemplo, em testes que não abrem janelas). */
     JanelaPrincipal(ControladorDaPartida controlador, Function<Component, DialogosDaPartida> criarDialogos) {
-        super("Dono do Pedaço");
+        super(new TextosDaInterface().tituloDaJanela(FaseDoTurno.AGUARDANDO_DADOS));
 
         if (controlador == null) {
             throw new IllegalArgumentException("O controlador da partida não pode ser nulo.");
@@ -99,6 +101,7 @@ public class JanelaPrincipal extends JFrame {
 
     private void configurarEventosDaInterface() {
         painelInformacoes.adicionarOuvinteDeSelecao(this::aoSelecionarCasa);
+        painelTabuleiro.aoClicarNaCasa(painelInformacoes::selecionarCasa);
 
         addWindowListener(new WindowAdapter() {
             @Override
@@ -112,6 +115,7 @@ public class JanelaPrincipal extends JFrame {
         if (evento.getValueIsAdjusting() || painelInformacoes.estaAtualizandoListas()) {
             return;
         }
+        painelTabuleiro.destacarCasa(painelInformacoes.getCasaSelecionada());
         atualizarEstadoDosComandos();
     }
 
@@ -162,7 +166,10 @@ public class JanelaPrincipal extends JFrame {
                     fase,
                     divida);
 
-            painelTabuleiro.atualizarPosicoes(jogadores);
+            boolean encerrada = fase == FaseDoTurno.FIM_DE_PARTIDA;
+            painelTabuleiro.atualizar(casas, jogadores, encerrada ? null : jogadorDaVez);
+            painelTabuleiro.destacarCasa(painelInformacoes.getCasaSelecionada());
+            setTitle(textos.tituloDaJanela(fase));
             atualizarEstadoDosComandos(fase);
         } catch (RuntimeException erro) {
             registrar("Não foi possível atualizar a interface: " + erro.getMessage());

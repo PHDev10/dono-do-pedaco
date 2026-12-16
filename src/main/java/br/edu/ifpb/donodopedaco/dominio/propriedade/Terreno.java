@@ -63,13 +63,13 @@ public class Terreno extends Propriedade {
             return dono;
         }
         if (!grupo.completoPor(jogador)) {
-            return Optional.of("Voce precisa ter todo o grupo " + grupo.nome() + " para construir");
+            return Optional.of("Você precisa ter todo o grupo " + grupo.nome() + " para construir");
         }
         if (nivel >= AluguelDeTerreno.NIVEIS_DE_MELHORIA) {
-            return Optional.of(nome() + " ja tem hotel");
+            return Optional.of(nome() + " já tem hotel");
         }
         if (nivel > grupo.menorNivel()) {
-            return Optional.of("Construcao uniforme: construa antes nos outros terrenos do grupo " + grupo.nome());
+            return Optional.of("Construção uniforme: construa antes nos outros terrenos do grupo " + grupo.nome());
         }
         if (!jogador.podePagar(custoDeMelhoria())) {
             return Optional.of("Saldo insuficiente para construir (custo R$ " + custoDeMelhoria() + ")");
@@ -84,10 +84,10 @@ public class Terreno extends Propriedade {
             return dono;
         }
         if (nivel == 0) {
-            return Optional.of(nome() + " nao tem melhorias");
+            return Optional.of(nome() + " não tem melhorias");
         }
         if (nivel < grupo.maiorNivel()) {
-            return Optional.of("Venda uniforme: venda antes no terreno de maior nivel do grupo " + grupo.nome());
+            return Optional.of("Venda uniforme: venda antes no terreno de maior nível do grupo " + grupo.nome());
         }
         return Optional.empty();
     }

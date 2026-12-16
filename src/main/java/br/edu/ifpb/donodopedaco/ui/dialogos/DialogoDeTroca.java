@@ -1,45 +1,41 @@
 package br.edu.ifpb.donodopedaco.ui.dialogos;
 
-import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
-import br.edu.ifpb.donodopedaco.controle.visao.ItemOferecido;
-import br.edu.ifpb.donodopedaco.controle.visao.OfertaDinheiro;
-import br.edu.ifpb.donodopedaco.controle.visao.OfertaPropriedade;
+import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.FlowLayout;
 import java.awt.GridLayout;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JTextField;
 
-/** Formulário de proposta: destinatário, dinheiro e no máximo uma propriedade (por nome) de cada lado. */
+/** Formulário de proposta: destinatário e, para cada lado, dinheiro, propriedades e cartas. */
 public class DialogoDeTroca {
 
-    private final String nenhuma = "(nenhuma)";
-    private final String proponente;
-    private final List<CasaVisao> casas;
-    private final JPanel campos = new JPanel(new GridLayout(0, 2, 6, 6));
+    private final OpcoesDeTroca opcoes;
+    private final JPanel campos = new JPanel(new BorderLayout(8, 8));
     private final JComboBox<String> destinatario;
-    private final JTextField dinheiroOferecido = new JTextField("0");
-    private final JTextField dinheiroPedido = new JTextField("0");
-    private final JComboBox<String> propriedadeOferecida = new JComboBox<>();
-    private final JComboBox<String> propriedadePedida = new JComboBox<>();
+    private final LadoDaTroca oferta = new LadoDaTroca();
+    private final LadoDaTroca pedido = new LadoDaTroca();
 
-    public DialogoDeTroca(String proponente, List<String> destinatarios, List<CasaVisao> casas) {
-        this.proponente = proponente;
-        this.casas = casas;
-        this.destinatario = new JComboBox<>(destinatarios.toArray(new String[0]));
-        preencher(propriedadeOferecida, proponente);
-        preencher(propriedadePedida, destinatarioEscolhido());
-        destinatario.addActionListener(e -> preencher(propriedadePedida, destinatarioEscolhido()));
-        linha("Destinatário:", destinatario);
-        linha(proponente + " oferece (R$):", dinheiroOferecido);
-        linha(proponente + " oferece a propriedade:", propriedadeOferecida);
-        linha(proponente + " pede (R$):", dinheiroPedido);
-        linha(proponente + " pede a propriedade:", propriedadePedida);
+    public DialogoDeTroca(OpcoesDeTroca opcoes) {
+        this.opcoes = opcoes;
+        this.destinatario = new JComboBox<>(
+                opcoes.destinatarios().stream().map(JogadorVisao::nome).toArray(String[]::new));
+        oferta.mostrarBensDe(opcoes.proponente(), opcoes.casas());
+        mostrarBensDoDestinatario();
+        destinatario.addActionListener(e -> mostrarBensDoDestinatario());
+
+        JPanel topo = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        topo.add(new JLabel("Destinatário:"));
+        topo.add(destinatario);
+        JPanel lados = new JPanel(new GridLayout(1, 2, 8, 8));
+        lados.add(oferta.painel());
+        lados.add(pedido.painel());
+        campos.add(topo, BorderLayout.NORTH);
+        campos.add(lados, BorderLayout.CENTER);
     }
 
     /** Repete o formulário enquanto houver valor inválido; vazio se o usuário cancelar. */
@@ -58,64 +54,30 @@ public class DialogoDeTroca {
 
     /** Lê os campos; o domínio valida o restante (saldo, melhorias, dono). */
     PedidoDeTroca montarPedido() {
-        return new PedidoDeTroca(destinatarioEscolhido(),
-                itens(dinheiroOferecido, propriedadeOferecida, proponente),
-                itens(dinheiroPedido, propriedadePedida, destinatarioEscolhido()));
+        return new PedidoDeTroca(escolhido().nome(), oferta.itens(), pedido.itens());
     }
 
-    void preencherCampos(String oferecido, String casaOferecida, String pedido, String casaPedida) {
-        dinheiroOferecido.setText(oferecido);
-        propriedadeOferecida.setSelectedItem(casaOferecida);
-        dinheiroPedido.setText(pedido);
-        propriedadePedida.setSelectedItem(casaPedida);
+    JPanel campos() {
+        return campos;
     }
 
-    private String destinatarioEscolhido() {
-        return (String) destinatario.getSelectedItem();
+    LadoDaTroca oferta() {
+        return oferta;
     }
 
-    private List<ItemOferecido> itens(JTextField dinheiro, JComboBox<String> propriedade, String dono) {
-        List<ItemOferecido> itens = new ArrayList<>();
-        int valor = lerValor(dinheiro.getText());
-        if (valor > 0) {
-            itens.add(new OfertaDinheiro(valor));
-        }
-        String nome = (String) propriedade.getSelectedItem();
-        casas.stream()
-                .filter(casa -> dono.equals(casa.dono()) && casa.nome().equals(nome))
-                .findFirst()
-                .ifPresent(casa -> itens.add(new OfertaPropriedade(casa.indice())));
-        return itens;
+    LadoDaTroca pedido() {
+        return pedido;
     }
 
-    private int lerValor(String texto) {
-        if (texto.isBlank()) {
-            return 0;
-        }
-        int valor;
-        try {
-            valor = Integer.parseInt(texto.trim());
-        } catch (NumberFormatException erro) {
-            throw new IllegalArgumentException("Digite um valor inteiro em reais (ou 0).");
-        }
-        if (valor < 0) {
-            throw new IllegalArgumentException("O valor não pode ser negativo.");
-        }
-        return valor;
+    void escolherDestinatario(String nome) {
+        destinatario.setSelectedItem(nome);
     }
 
-    private void preencher(JComboBox<String> combo, String dono) {
-        combo.removeAllItems();
-        combo.addItem(nenhuma);
-        for (CasaVisao casa : casas) {
-            if (dono != null && dono.equals(casa.dono())) {
-                combo.addItem(casa.nome());
-            }
-        }
+    private JogadorVisao escolhido() {
+        return opcoes.destinatarios().get(destinatario.getSelectedIndex());
     }
 
-    private void linha(String rotulo, Component campo) {
-        campos.add(new JLabel(rotulo));
-        campos.add(campo);
+    private void mostrarBensDoDestinatario() {
+        pedido.mostrarBensDe(escolhido(), opcoes.casas());
     }
 }

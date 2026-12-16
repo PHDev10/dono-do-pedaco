@@ -30,8 +30,9 @@ public record ModoComLimite(int limiteDeRodadas) implements ModoDeFim {
         List<Jogador> solventes = situacao.solventes();
         int maior = solventes.stream().mapToInt(Jogador::patrimonio).max().orElse(0);
         List<Jogador> vencedores = solventes.stream().filter(j -> j.patrimonio() == maior).toList();
-        String motivo = "Limite de " + limiteDeRodadas + " rodadas atingido"
-                + (vencedores.size() > 1 ? " (empate no patrimonio)" : "");
+        String motivo = "Limite de " + limiteDeRodadas
+                + (limiteDeRodadas == 1 ? " rodada atingido" : " rodadas atingido")
+                + (vencedores.size() > 1 ? " (empate no patrimônio)" : "");
         return Optional.of(new DesfechoDaPartida(motivo, vencedores, situacao.jogadores(),
                 situacao.rodadasJogadas()));
     }

@@ -164,7 +164,7 @@ public class DividasTest extends BasePartidaTest {
         assertEquals(10, ana.posicao());
         assertEquals(FaseDoTurno.AGUARDANDO_QUITACAO, partida.fase());
         assertTrue(houveEvento("divida:Ana>Banco:50"));
-        assertTrue(houveEvento("liberto:Ana:Fianca obrigatoria"));
+        assertTrue(houveEvento("liberto:Ana:Fiança obrigatória"));
         partida.venderAoBanco(5);
         partida.quitarDivida();
         assertEquals(70, ana.saldo());

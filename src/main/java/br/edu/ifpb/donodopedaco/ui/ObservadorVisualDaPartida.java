@@ -8,6 +8,7 @@ import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.PropostaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
 import br.edu.ifpb.donodopedaco.controle.visao.ResumoDoJogador;
+import br.edu.ifpb.donodopedaco.ui.apresentacao.TextosDaInterface;
 import br.edu.ifpb.donodopedaco.ui.components.PainelHistorico;
 
 /**
@@ -18,6 +19,7 @@ public class ObservadorVisualDaPartida implements OuvinteDaPartida {
 
     private final PainelHistorico painelHistorico;
     private final Runnable solicitarAtualizacao;
+    private final TextosDaInterface textos = new TextosDaInterface();
 
     public ObservadorVisualDaPartida(
             PainelHistorico painelHistorico,
@@ -113,12 +115,12 @@ public class ObservadorVisualDaPartida implements OuvinteDaPartida {
 
     @Override
     public void propriedadeVendidaAoBanco(JogadorVisao jogador, CasaVisao casa, int valor) {
-        registrar(jogador.nome() + " vendeu " + casa.nome() + " ao banco por R$ " + valor);
+        registrar(jogador.nome() + " vendeu " + casa.nome() + " ao Banco por R$ " + valor);
     }
 
     @Override
     public void dividaPendente(JogadorVisao devedor, String credor, int valor) {
-        registrar(devedor.nome() + " não tem saldo e deve R$ " + valor + " a " + credor);
+        registrar(devedor.nome() + " não tem saldo e deve R$ " + valor + " " + textos.aoCredor(credor));
     }
 
     @Override
@@ -128,14 +130,15 @@ public class ObservadorVisualDaPartida implements OuvinteDaPartida {
 
     @Override
     public void jogadorFalido(JogadorVisao jogador, String credor) {
-        registrar(jogador.nome() + " faliu; seus bens foram para " + credor);
+        registrar(jogador.nome() + " faliu; seus bens foram " + textos.paraOCredor(credor));
     }
 
     @Override
     public void fimDePartida(ResultadoDaPartida resultado) {
         StringBuilder texto = new StringBuilder(
                 "FIM DE PARTIDA: " + resultado.motivo()
-                        + "\nVencedor(es): " + String.join(", ", resultado.vencedores())
+                        + (resultado.vencedores().size() == 1 ? "\nVencedor: " : "\nVencedores: ")
+                        + String.join(", ", resultado.vencedores())
                         + "\nRodadas jogadas: " + resultado.rodadasJogadas());
 
         for (ResumoDoJogador resumo : resultado.resumos()) {
@@ -143,7 +146,7 @@ public class ObservadorVisualDaPartida implements OuvinteDaPartida {
                     .append(" (").append(resumo.personagem()).append("): saldo R$ ")
                     .append(resumo.saldoFinal())
                     .append(", patrimônio R$ ").append(resumo.patrimonio())
-                    .append(", ").append(resumo.propriedades()).append(" propriedades")
+                    .append(", ").append(textos.quantidade(resumo.propriedades(), "propriedade", "propriedades"))
                     .append(resumo.falido()
                             ? ", faliu na rodada " + resumo.rodadaDaFalencia()
                             : "");

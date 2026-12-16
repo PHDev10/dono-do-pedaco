@@ -116,7 +116,7 @@ public class PrisaoTest extends BasePartidaTest {
         assertFalse(ana.preso());
         assertEquals(1450, ana.saldo());
         assertEquals(10, ana.posicao());
-        assertTrue(houveEvento("liberto:Ana:Fianca obrigatoria"));
+        assertTrue(houveEvento("liberto:Ana:Fiança obrigatória"));
     }
 
     @Test

@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.JogadorVisao;
+import br.edu.ifpb.donodopedaco.controle.visao.OfertaCartaDeSaida;
 import br.edu.ifpb.donodopedaco.controle.visao.OfertaDinheiro;
 import br.edu.ifpb.donodopedaco.controle.visao.OfertaPropriedade;
 import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
@@ -12,7 +14,14 @@ import br.edu.ifpb.donodopedaco.controle.visao.ResumoDoJogador;
 import br.edu.ifpb.donodopedaco.dominio.partida.ModoComLimite;
 import br.edu.ifpb.donodopedaco.dominio.partida.ModoSemLimite;
 import br.edu.ifpb.donodopedaco.dominio.tabuleiro.TipoDeCasa;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Dimension;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import javax.swing.JButton;
+import javax.swing.JOptionPane;
 import org.junit.jupiter.api.Test;
 
 /** Logica dos dialogos que nao precisa de tela. */
@@ -41,21 +50,79 @@ public class DialogosDaInterfaceTest {
         }
     }
 
+    private final OpcoesDeTroca opcoes = new OpcoesDeTroca(
+            new JogadorVisao("Ana", "Chapeu", 1500, 0, false, false, 2),
+            List.of(new JogadorVisao("Bruno", "Carro", 1500, 0, false, false, 0),
+                    new JogadorVisao("Carla", "Navio", 1500, 0, false, false, 1)),
+            List.of(new CasaVisao(6, "Cristo Redentor", TipoDeCasa.TERRENO, 100, "Ana", "Azul-claro"),
+                    new CasaVisao(8, "Mangabeira", TipoDeCasa.TERRENO, 100, "Bruno", "Azul-claro"),
+                    new CasaVisao(9, "Imposto de Renda", TipoDeCasa.IMPOSTO, 0, null, ""),
+                    new CasaVisao(10, "Bancários", TipoDeCasa.TERRENO, 120, "Ana", "Azul-claro")));
+
     @Test
-    void trocaMontaUmItemDeCadaTipoPorLado() {
-        List<CasaVisao> casas = List.of(
-                new CasaVisao(6, "Cristo Redentor", TipoDeCasa.TERRENO, 100, "Ana", "Azul-claro"),
-                new CasaVisao(8, "Mangabeira", TipoDeCasa.TERRENO, 100, "Bruno", "Azul-claro"));
-        DialogoDeTroca dialogo = new DialogoDeTroca("Ana", List.of("Bruno"), casas);
-        dialogo.preencherCampos("50", "Cristo Redentor", "", "Mangabeira");
+    void trocaJuntaDinheiroVariasPropriedadesECartas() {
+        DialogoDeTroca dialogo = new DialogoDeTroca(opcoes);
+        dialogo.oferta().preencher("50", Set.of(6, 10), 2);
+        dialogo.pedido().preencher("", Set.of(8), 0);
 
         PedidoDeTroca pedido = dialogo.montarPedido();
 
         assertEquals("Bruno", pedido.destinatario());
-        assertEquals(List.of(new OfertaDinheiro(50), new OfertaPropriedade(6)), pedido.oferece());
+        assertEquals(List.of(new OfertaDinheiro(50), new OfertaPropriedade(6), new OfertaPropriedade(10),
+                new OfertaCartaDeSaida(2)), pedido.oferece());
         assertEquals(List.of(new OfertaPropriedade(8)), pedido.pede());
-        dialogo.preencherCampos("x", "(nenhuma)", "0", "(nenhuma)");
-        assertThrows(IllegalArgumentException.class, dialogo::montarPedido);
+    }
+
+    @Test
+    void oDestinatarioEscolhidoDefineOQuePodeSerPedido() {
+        DialogoDeTroca dialogo = new DialogoDeTroca(opcoes);
+        assertEquals(0, dialogo.pedido().maximoDeCartas());
+        assertEquals(2, dialogo.oferta().maximoDeCartas());
+
+        dialogo.escolherDestinatario("Carla");
+        dialogo.pedido().preencher("10", Set.of(8), 1); // a casa 8 e de Bruno: nao esta na lista de Carla
+
+        assertEquals(1, dialogo.pedido().maximoDeCartas());
+        assertEquals("Carla", dialogo.montarPedido().destinatario());
+        assertEquals(List.of(new OfertaDinheiro(10), new OfertaCartaDeSaida(1)), dialogo.montarPedido().pede());
+    }
+
+    @Test
+    void valorInvalidoNaoMontaPedido() {
+        DialogoDeTroca dialogo = new DialogoDeTroca(opcoes);
+        for (String valor : new String[] {"x", "-1", "1,5"}) {
+            dialogo.oferta().preencher(valor, Set.of(), 0);
+            assertThrows(IllegalArgumentException.class, dialogo::montarPedido);
+        }
+    }
+
+    @Test
+    void formularioDeTrocaCabeNaJanelaMinima() {
+        Dimension tamanho = new DialogoDeTroca(opcoes).campos().getPreferredSize();
+
+        assertTrue(tamanho.width <= 900 && tamanho.height <= 560, tamanho.toString());
+    }
+
+    @Test
+    void botoesPadraoDosDialogosFicamEmPortugues() {
+        new RotulosDosDialogos().aplicar();
+        JOptionPane painel = new JOptionPane("?", JOptionPane.QUESTION_MESSAGE,
+                JOptionPane.YES_NO_CANCEL_OPTION);
+
+        List<String> textos = new ArrayList<>();
+        coletarBotoes(painel, textos);
+
+        assertEquals(List.of("Sim", "Não", "Cancelar"), textos);
+    }
+
+    private void coletarBotoes(Container raiz, List<String> textos) {
+        for (Component filho : raiz.getComponents()) {
+            if (filho instanceof JButton botao) {
+                textos.add(botao.getText());
+            } else if (filho instanceof Container interno) {
+                coletarBotoes(interno, textos);
+            }
+        }
     }
 
     @Test

@@ -9,6 +9,7 @@ Projeto acadêmico da disciplina Padrões de Projeto de Software, do curso de Te
 ## Funcionalidades
 
 - Partidas locais de 2 a 6 jogadores, em interface gráfica, em um tabuleiro de 28 casas
+- Tabuleiro que mostra nome, grupo de cor, dono e melhorias de cada casa e as fichas dos jogadores (preso e jogador da vez marcados); clicar numa casa a seleciona na lista
 - Saldo inicial de R$ 1.500 e R$ 200 a cada volta completa
 - Movimentação com dois dados
 - Compra de propriedades, melhorias e cobrança de aluguel
@@ -42,7 +43,7 @@ Ao abrir o jogo, um diálogo inicial pede de 2 a 6 jogadores (nomes e personagen
 
 ### Executando os testes
 
-Há três formas, todas com o mesmo resultado (hoje, 189 testes):
+Há três formas, todas com o mesmo resultado (hoje, 214 testes):
 
 1. **Maven:** `mvn test`. Se aparecer "Nothing to compile", use `mvn clean test`.
 2. **Executor de testes** (não depende do painel do VS Code; imprime cada teste com `[OK]` ou `[FALHOU]` e um resumo):
@@ -64,7 +65,7 @@ Se os testes sumirem do painel depois de um `mvn clean`, use `Ctrl+Shift+P` > "J
 - **Prisão:** sai com dupla, pagando fiança de R$ 50 ou usando a carta de Saída livre; na terceira tentativa paga a fiança e anda.
 - **Melhorias:** com o grupo de cor completo é possível construir de forma uniforme até 4 casas e 1 hotel; o aluguel sobe. É possível vender melhorias (metade do custo) e propriedades ao banco (metade do preço).
 - **Dívidas e falência:** o saldo nunca fica negativo. Quem não consegue pagar fica com uma dívida pendente e pode vender melhorias e propriedades para quitá-la ou declarar falência, entregando seus bens ao credor (ou ao banco).
-- **Negociação:** o jogador da vez propõe uma troca de dinheiro, propriedades (sem melhorias) e cartas de Saída livre; o destinatário aceita ou recusa. Se escolher "Decidir depois", pode responder mais tarde pelo botão "Responder proposta".
+- **Negociação:** o jogador da vez propõe uma troca de dinheiro, propriedades (sem melhorias, uma ou várias) e cartas de Saída livre; o destinatário aceita ou recusa. Se a proposta não for válida, o formulário reabre com o que foi preenchido. Se escolher "Decidir depois", pode responder mais tarde pelo botão "Responder proposta".
 - **Fim de partida:** sem limite, termina quando resta um jogador solvente; com limite de rodadas, vence o maior patrimônio (empates resultam em mais de um vencedor).
 
 ## Documentação

@@ -1,11 +1,8 @@
 package br.edu.ifpb.donodopedaco.ui.dialogos;
 
-import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.PropostaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
 import java.awt.Component;
-import java.util.List;
-import java.util.Optional;
 import javax.swing.JOptionPane;
 
 /** Implementação dos diálogos com JOptionPane. */
@@ -15,6 +12,7 @@ public class DialogosSwing implements DialogosDaPartida {
 
     public DialogosSwing(Component pai) {
         this.pai = pai;
+        new RotulosDosDialogos().aplicar();
     }
 
     @Override
@@ -26,9 +24,9 @@ public class DialogosSwing implements DialogosDaPartida {
     }
 
     @Override
-    public Optional<PedidoDeTroca> perguntarTroca(String proponente, List<String> destinatarios,
-                                                  List<CasaVisao> casas) {
-        return new DialogoDeTroca(proponente, destinatarios, casas).mostrar(pai);
+    public FormularioDeTroca abrirTroca(OpcoesDeTroca opcoes) {
+        DialogoDeTroca dialogo = new DialogoDeTroca(opcoes);
+        return () -> dialogo.mostrar(pai);
     }
 
     @Override

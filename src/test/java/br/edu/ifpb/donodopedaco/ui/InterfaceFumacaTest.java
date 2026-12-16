@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import br.edu.ifpb.donodopedaco.controle.ControladorDaPartida;
 import br.edu.ifpb.donodopedaco.controle.JogadorInicial;
-import br.edu.ifpb.donodopedaco.controle.visao.CasaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.OfertaDinheiro;
 import br.edu.ifpb.donodopedaco.controle.visao.PropostaVisao;
 import br.edu.ifpb.donodopedaco.controle.visao.ResultadoDaPartida;
@@ -16,17 +15,23 @@ import br.edu.ifpb.donodopedaco.dominio.dados.DadosDeterministicos;
 import br.edu.ifpb.donodopedaco.dominio.partida.FaseDoTurno;
 import br.edu.ifpb.donodopedaco.dominio.partida.ModoSemLimite;
 import br.edu.ifpb.donodopedaco.ui.dialogos.DialogosDaPartida;
+import br.edu.ifpb.donodopedaco.ui.dialogos.FormularioDeTroca;
+import br.edu.ifpb.donodopedaco.ui.dialogos.OpcoesDeTroca;
 import br.edu.ifpb.donodopedaco.ui.dialogos.PedidoDeTroca;
 import br.edu.ifpb.donodopedaco.ui.dialogos.RespostaDaProposta;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 import java.awt.Rectangle;
+import java.awt.event.MouseEvent;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
@@ -41,6 +46,7 @@ public class InterfaceFumacaTest {
     @Test
     void quitacaoFalenciaNegociacaoEFimPelosBotoes() throws Exception {
         abrirJanela(1, 3, 1, 3);
+        assertEquals("Dono do Pedaço", janela.getTitle());
         assertTrue(botao("Lançar dados").isEnabled());
         assertFalse(botao("Declarar falência").isEnabled());
 
@@ -68,7 +74,10 @@ public class InterfaceFumacaTest {
         assertEquals(FaseDoTurno.AGUARDANDO_QUITACAO, controlador.faseAtual());
         assertFalse(botao("Quitar dívida").isEnabled());
         assertTrue(botao("Declarar falência").isEnabled());
-        assertTrue(textoDosRotulos().stream().anyMatch(t -> t.startsWith("Dívida: Bruno deve R$ 16")));
+        assertTrue(textoDosRotulos().stream().anyMatch(t -> t.startsWith("Dívida: Bruno deve R$ 16 a Ana")));
+        assertTrue(textoDosRotulos().stream().anyMatch(t -> t.contains("selecione uma propriedade")));
+        clicarNaCasa(4);
+        assertTrue(textoDosRotulos().stream().noneMatch(t -> t.contains("selecione uma propriedade")));
 
         dialogos.confirmarFalencia = false;
         clicar("Declarar falência");
@@ -79,6 +88,7 @@ public class InterfaceFumacaTest {
         assertEquals(FaseDoTurno.FIM_DE_PARTIDA, controlador.faseAtual());
         assertEquals(1, dialogos.resultados.size());
         assertEquals(List.of("Ana"), dialogos.resultados.get(0).vencedores());
+        assertEquals("Dono do Pedaço – fim de partida", janela.getTitle());
         assertTrue(botoes().stream().noneMatch(Component::isEnabled));
         noEdt(janela::atualizarTela);
         esvaziarFila();
@@ -174,7 +184,42 @@ public class InterfaceFumacaTest {
         clicar("Propor troca");
 
         assertEquals(1, dialogos.avisos.size());
+        assertEquals(2, dialogos.perguntasDeTroca, "o formulario reabre e o usuario desiste");
         assertEquals(FaseDoTurno.AGUARDANDO_DADOS, controlador.faseAtual());
+        noEdt(janela::dispose);
+    }
+
+    @Test
+    void trocaRecusadaReabreOMesmoFormularioAteDarCerto() throws Exception {
+        abrirJanela(1, 3);
+        dialogos.pedido = new PedidoDeTroca("Bruno", List.of(new OfertaDinheiro(5000)),
+                List.of(new OfertaDinheiro(1)));
+        dialogos.correcoes.add(new PedidoDeTroca("Bruno", List.of(new OfertaDinheiro(50)),
+                List.of(new OfertaDinheiro(1))));
+
+        clicar("Propor troca");
+
+        assertEquals(1, dialogos.formulariosAbertos, "um formulario so, para nao perder os valores");
+        assertEquals(2, dialogos.perguntasDeTroca);
+        assertEquals(1, dialogos.avisos.size());
+        assertEquals(FaseDoTurno.AGUARDANDO_RESPOSTA_DE_PROPOSTA, controlador.faseAtual());
+        noEdt(janela::dispose);
+    }
+
+    @Test
+    void clicarNaCasaDoTabuleiroSelecionaNaListaEHabilitaAVenda() throws Exception {
+        abrirJanela(1, 3);
+        clicar("Lançar dados");
+        clicar("Comprar"); // casa 4
+        assertFalse(botao("Vender ao banco").isEnabled());
+
+        clicarNaCasa(4);
+
+        assertEquals(4, listaDeCasas().getSelectedIndex());
+        assertTrue(botao("Vender ao banco").isEnabled());
+        clicarNaCasa(0);
+        assertEquals(0, listaDeCasas().getSelectedIndex());
+        assertFalse(botao("Vender ao banco").isEnabled());
         noEdt(janela::dispose);
     }
 
@@ -222,8 +267,9 @@ public class InterfaceFumacaTest {
     @Test
     void tabuleiroTemAsVinteEOitoCasas() throws Exception {
         abrirJanela(1, 3);
-        long casas = textoDosRotulos().stream().filter(t -> t.startsWith("<html>")).count();
-        assertEquals(28, casas);
+        assertEquals(28, componentes().stream()
+                .filter(c -> c.getName() != null && c.getName().startsWith("casa-"))
+                .count());
         noEdt(janela::dispose);
     }
 
@@ -242,6 +288,28 @@ public class InterfaceFumacaTest {
         assertTrue(botao.isEnabled(), "botao desabilitado: " + texto);
         noEdt(botao::doClick);
         esvaziarFila();
+    }
+
+    private void clicarNaCasa(int indice) throws Exception {
+        Component casa = componentes().stream()
+                .filter(c -> ("casa-" + indice).equals(c.getName()))
+                .findFirst().orElseThrow();
+        noEdt(() -> casa.dispatchEvent(new MouseEvent(casa, MouseEvent.MOUSE_PRESSED, 0L, 0, 5, 5, 1,
+                false, MouseEvent.BUTTON1)));
+        esvaziarFila();
+    }
+
+    private List<Component> componentes() {
+        List<Component> todos = new ArrayList<>();
+        percorrer(janela.getContentPane(), Component.class, todos);
+        return todos;
+    }
+
+    private JList<?> listaDeCasas() {
+        return componentes().stream()
+                .filter(c -> c instanceof JList<?> lista && lista.getModel().getSize() == 28)
+                .map(c -> (JList<?>) c)
+                .findFirst().orElseThrow();
     }
 
     private void noEdt(Runnable acao) throws Exception {
@@ -286,6 +354,9 @@ public class InterfaceFumacaTest {
 
         private boolean confirmarFalencia = true;
         private PedidoDeTroca pedido;
+        private final Deque<PedidoDeTroca> correcoes = new ArrayDeque<>();
+        private int formulariosAbertos;
+        private int perguntasDeTroca;
         private RespostaDaProposta resposta = RespostaDaProposta.DEPOIS;
         private int perguntasDeResposta;
         private final List<ResultadoDaPartida> resultados = new ArrayList<>();
@@ -296,10 +367,19 @@ public class InterfaceFumacaTest {
             return confirmarFalencia;
         }
 
+        /** A primeira resposta é o pedido; depois, as correções; sem correção, o usuário cancela. */
         @Override
-        public Optional<PedidoDeTroca> perguntarTroca(String proponente, List<String> destinatarios,
-                                                      List<CasaVisao> casas) {
-            return Optional.ofNullable(pedido);
+        public FormularioDeTroca abrirTroca(OpcoesDeTroca opcoes) {
+            formulariosAbertos++;
+            Deque<PedidoDeTroca> respostas = new ArrayDeque<>();
+            if (pedido != null) {
+                respostas.add(pedido);
+            }
+            respostas.addAll(correcoes);
+            return () -> {
+                perguntasDeTroca++;
+                return Optional.ofNullable(respostas.poll());
+            };
         }
 
         @Override
