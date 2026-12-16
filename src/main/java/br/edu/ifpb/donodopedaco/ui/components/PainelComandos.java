@@ -51,6 +51,7 @@ public class PainelComandos extends JPanel {
     private final JButton btnQuitarDivida;
     private final JButton btnDeclararFalencia;
     private final JButton btnProporTroca;
+    private final JButton btnResponderProposta;
     private final JButton btnCancelarProposta;
 
     private final IntSupplier obterCasaSelecionada;
@@ -59,11 +60,13 @@ public class PainelComandos extends JPanel {
     public PainelComandos(
             Acoes acoes,
             IntSupplier obterCasaSelecionada,
-            Consumer<Runnable> executorDeAcoes) {
+            Consumer<Runnable> executorDeAcoes,
+            Runnable responderProposta) {
 
         super(new GridLayout(0, 3, 7, 7));
 
-        if (acoes == null || obterCasaSelecionada == null || executorDeAcoes == null) {
+        if (acoes == null || obterCasaSelecionada == null || executorDeAcoes == null
+                || responderProposta == null) {
             throw new IllegalArgumentException("As dependências do painel de comandos são obrigatórias.");
         }
 
@@ -82,6 +85,7 @@ public class PainelComandos extends JPanel {
         btnQuitarDivida = criarBotao("Quitar dívida", acoes::quitarDivida);
         btnDeclararFalencia = criarBotao("Declarar falência", acoes::declararFalencia);
         btnProporTroca = criarBotao("Propor troca", acoes::proporTroca);
+        btnResponderProposta = criarBotao("Responder proposta", responderProposta);
         btnCancelarProposta = criarBotao("Cancelar proposta", acoes::cancelarProposta);
 
         add(btnLancarDados);
@@ -96,6 +100,7 @@ public class PainelComandos extends JPanel {
         add(btnQuitarDivida);
         add(btnDeclararFalencia);
         add(btnProporTroca);
+        add(btnResponderProposta);
         add(btnCancelarProposta);
 
         desabilitarAcoes();
@@ -130,6 +135,7 @@ public class PainelComandos extends JPanel {
         btnRecusarCompra.setEnabled(fase == FaseDoTurno.AGUARDANDO_DECISAO_DE_COMPRA);
         btnEncerrarTurno.setEnabled(fase == FaseDoTurno.AGUARDANDO_FIM_DO_TURNO);
         btnDeclararFalencia.setEnabled(fase == FaseDoTurno.AGUARDANDO_QUITACAO);
+        btnResponderProposta.setEnabled(fase == FaseDoTurno.AGUARDANDO_RESPOSTA_DE_PROPOSTA);
         btnCancelarProposta.setEnabled(fase == FaseDoTurno.AGUARDANDO_RESPOSTA_DE_PROPOSTA);
 
         btnPagarFianca.setEnabled(estado.podePagarFianca());

@@ -30,7 +30,7 @@ public class GestaoDeDividas {
     /** Quita a divida atual (exige saldo); devolve true se ainda restam dividas na fila. */
     public boolean quitarAtual() {
         Divida divida = fila.atual().orElseThrow(() -> new AcaoNaoPermitidaException("Nao ha divida pendente"));
-        if (!divida.devedor().podePagar(divida.valor())) {
+        if (!temSaldoPara(divida)) {
             throw new AcaoNaoPermitidaException("Saldo insuficiente (R$ " + divida.devedor().saldo()
                     + ") para quitar a divida de R$ " + divida.valor()
                     + ": venda melhorias ou propriedades, ou declare falencia");
@@ -41,6 +41,11 @@ public class GestaoDeDividas {
         eventos.dividaQuitada(divida.devedor(), divida.valor());
         avisarSaldos(divida.devedor(), divida.credor());
         return !fila.vazia();
+    }
+
+    /** True se quitarAtual() funcionaria: ha divida e o saldo do devedor a cobre. */
+    public boolean podeQuitarAtual() {
+        return fila.atual().map(this::temSaldoPara).orElse(false);
     }
 
     public Optional<Divida> pendente() {
@@ -64,6 +69,10 @@ public class GestaoDeDividas {
             fila.adicionar(new Divida(devedor, credor, valor, aoPagar));
             eventos.dividaPendente(devedor, credor, valor);
         }
+    }
+
+    private boolean temSaldoPara(Divida divida) {
+        return divida.devedor().podePagar(divida.valor());
     }
 
     private void transferir(Jogador devedor, Optional<Jogador> credor, int valor) {

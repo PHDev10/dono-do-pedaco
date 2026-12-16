@@ -96,6 +96,14 @@ public class Jogador {
         return estado.aoLancar(this, resultado, saida);
     }
 
+    public boolean podePagarFianca() {
+        return estado.podePagarFianca(this);
+    }
+
+    public boolean podeUsarCartaDeSaida() {
+        return estado.podeUsarCartaDeSaida(this);
+    }
+
     public void pagarFianca(SaidaDaPrisao saida) {
         estado.pagarFianca(this, saida);
     }
@@ -108,8 +116,12 @@ public class Jogador {
         cartasDeSaida.add(carta);
     }
 
+    boolean temCartaDeSaida() {
+        return !cartasDeSaida.isEmpty();
+    }
+
     Carta retirarCartaDeSaida() {
-        if (cartasDeSaida.isEmpty()) {
+        if (!temCartaDeSaida()) {
             throw new IllegalStateException(nome + " nao tem carta de saida da Prisao");
         }
         return cartasDeSaida.remove(cartasDeSaida.size() - 1);

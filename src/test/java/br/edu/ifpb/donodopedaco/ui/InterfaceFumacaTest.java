@@ -21,11 +21,13 @@ import br.edu.ifpb.donodopedaco.ui.dialogos.RespostaDaProposta;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
@@ -81,7 +83,140 @@ public class InterfaceFumacaTest {
         noEdt(janela::atualizarTela);
         esvaziarFila();
         assertEquals(1, dialogos.resultados.size(), "o resultado aparece uma unica vez");
+        assertEquals(List.of(), dialogos.avisos);
         noEdt(janela::dispose);
+    }
+
+    @Test
+    void depoisDeDecidirDepoisODestinatarioRespondePeloBotao() throws Exception {
+        abrirJanela(1, 3);
+        clicar("Lançar dados");
+        clicar("Comprar"); // Ana fica com 1350
+        assertFalse(botao("Responder proposta").isEnabled());
+        dialogos.pedido = new PedidoDeTroca("Bruno", List.of(new OfertaDinheiro(100)), List.of(new OfertaDinheiro(1)));
+
+        dialogos.resposta = RespostaDaProposta.DEPOIS;
+        clicar("Propor troca");
+        clicar("Responder proposta"); // deixa para depois mais uma vez
+        assertEquals(2, dialogos.perguntasDeResposta, "nao pergunta sozinho de novo");
+        assertEquals(FaseDoTurno.AGUARDANDO_RESPOSTA_DE_PROPOSTA, controlador.faseAtual());
+
+        dialogos.resposta = RespostaDaProposta.RECUSAR;
+        clicar("Responder proposta");
+        assertEquals(FaseDoTurno.AGUARDANDO_FIM_DO_TURNO, controlador.faseAtual());
+        assertEquals(1350, controlador.jogadores().get(0).saldo());
+        assertFalse(botao("Responder proposta").isEnabled());
+
+        dialogos.resposta = RespostaDaProposta.DEPOIS;
+        clicar("Propor troca");
+        dialogos.resposta = RespostaDaProposta.ACEITAR;
+        clicar("Responder proposta");
+        assertEquals(FaseDoTurno.AGUARDANDO_FIM_DO_TURNO, controlador.faseAtual());
+        assertEquals(1251, controlador.jogadores().get(0).saldo());
+        assertEquals(5, dialogos.perguntasDeResposta);
+        assertEquals(List.of(), dialogos.avisos);
+        noEdt(janela::dispose);
+    }
+
+    @Test
+    void fiancaSoHabilitaComSaldo() throws Exception {
+        abrirJanela(1, 1, 2, 2, 3, 3, 1, 2);
+        for (int i = 0; i < 2; i++) { // Ana tira duas duplas e recusa as ofertas
+            clicar("Lançar dados");
+            clicar("Recusar compra");
+            clicar("Encerrar turno");
+        }
+        clicar("Lançar dados"); // terceira dupla: prisao
+        clicar("Encerrar turno");
+        clicar("Lançar dados"); // Bruno
+        clicar("Encerrar turno");
+        assertTrue(botao("Pagar fiança").isEnabled());
+
+        dialogos.resposta = RespostaDaProposta.ACEITAR;
+        int quaseTudo = controlador.jogadorDaVez().saldo() - 21;
+        dialogos.pedido = new PedidoDeTroca("Bruno", List.of(new OfertaDinheiro(quaseTudo)),
+                List.of(new OfertaDinheiro(1)));
+        clicar("Propor troca");
+
+        assertEquals(22, controlador.jogadorDaVez().saldo());
+        assertFalse(botao("Pagar fiança").isEnabled());
+        assertTrue(botao("Lançar dados").isEnabled());
+        noEdt(janela::dispose);
+    }
+
+    @Test
+    void quitarHabilitaQuandoOSaldoPassaACobrirADivida() throws Exception {
+        abrirJanela(1, 3, 1, 3);
+        clicar("Lançar dados");
+        clicar("Comprar");
+        dialogos.resposta = RespostaDaProposta.ACEITAR;
+        dialogos.pedido = new PedidoDeTroca("Bruno", List.of(new OfertaDinheiro(1)), List.of(new OfertaDinheiro(1495)));
+        clicar("Propor troca");
+        clicar("Encerrar turno");
+        clicar("Lançar dados"); // Bruno deve 16 e tem 6
+        assertFalse(botao("Quitar dívida").isEnabled());
+
+        dialogos.pedido = new PedidoDeTroca("Ana", List.of(new OfertaDinheiro(1)), List.of(new OfertaDinheiro(100)));
+        clicar("Propor troca");
+        clicar("Quitar dívida");
+
+        assertEquals(FaseDoTurno.AGUARDANDO_FIM_DO_TURNO, controlador.faseAtual());
+        assertEquals(89, controlador.jogadores().get(1).saldo());
+        noEdt(janela::dispose);
+    }
+
+    @Test
+    void comandoRecusadoAvisaPelosDialogosDaPartida() throws Exception {
+        abrirJanela(1, 3);
+        dialogos.pedido = new PedidoDeTroca("Bruno", List.of(new OfertaDinheiro(5000)),
+                List.of(new OfertaDinheiro(1)));
+
+        clicar("Propor troca");
+
+        assertEquals(1, dialogos.avisos.size());
+        assertEquals(FaseDoTurno.AGUARDANDO_DADOS, controlador.faseAtual());
+        noEdt(janela::dispose);
+    }
+
+    @Test
+    void nosTamanhosPequenosTodosOsComandosContinuamInteiros() throws Exception {
+        abrirJanela(1, 3);
+        Rectangle areaUtil = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        assertTrue(janela.getWidth() <= areaUtil.width && janela.getHeight() <= areaUtil.height);
+        assertTrue(janela.getMinimumSize().width <= areaUtil.width);
+        assertTrue(janela.getMinimumSize().height <= Math.min(650, areaUtil.height));
+
+        for (int[] tamanho : new int[][] {{1000, 650}, {1366, 728}}) {
+            noEdt(() -> {
+                janela.pack(); // calcula o layout sem exibir a janela
+                janela.setMinimumSize(null);
+                janela.setSize(tamanho[0], tamanho[1]);
+                janela.validate();
+                conferirLayout(tamanho[0] + "x" + tamanho[1]);
+            });
+        }
+        noEdt(janela::dispose);
+    }
+
+    private void conferirLayout(String tamanho) {
+        Container conteudo = janela.getContentPane();
+        Rectangle visivel = new Rectangle(conteudo.getSize());
+        assertEquals(14, botoes().size());
+        for (JButton botao : botoes()) {
+            Rectangle area = SwingUtilities.convertRectangle(botao.getParent(), botao.getBounds(), conteudo);
+            assertTrue(visivel.contains(area), tamanho + " fora da tela: " + botao.getText());
+            assertTrue(botao.getHeight() >= botao.getPreferredSize().height
+                    && botao.getWidth() >= botao.getPreferredSize().width, tamanho + " cortado: " + botao.getText());
+        }
+        List<JScrollPane> rolagens = new ArrayList<>();
+        percorrer(conteudo, JScrollPane.class, rolagens);
+        assertEquals(3, rolagens.size()); // casas, jogadores e historico
+        for (JScrollPane rolagem : rolagens) {
+            Rectangle area = SwingUtilities.convertRectangle(rolagem.getParent(), rolagem.getBounds(), conteudo);
+            assertTrue(visivel.contains(area), tamanho + " painel fora da tela");
+            assertTrue(rolagem.getViewport().getHeight() >= 40,
+                    tamanho + " painel espremido: " + rolagem.getViewport().getHeight());
+        }
     }
 
     @Test
@@ -154,6 +289,7 @@ public class InterfaceFumacaTest {
         private RespostaDaProposta resposta = RespostaDaProposta.DEPOIS;
         private int perguntasDeResposta;
         private final List<ResultadoDaPartida> resultados = new ArrayList<>();
+        private final List<String> avisos = new ArrayList<>();
 
         @Override
         public boolean confirmarFalencia(String nomeDoJogador) {
@@ -175,6 +311,11 @@ public class InterfaceFumacaTest {
         @Override
         public void mostrarResultado(ResultadoDaPartida resultado) {
             resultados.add(resultado);
+        }
+
+        @Override
+        public void avisarAcaoNaoRealizada(String motivo) {
+            avisos.add(motivo);
         }
     }
 }

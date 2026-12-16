@@ -17,4 +17,7 @@ public interface DialogosDaPartida {
     RespostaDaProposta perguntarResposta(PropostaVisao proposta);
 
     void mostrarResultado(ResultadoDaPartida resultado);
+
+    /** Um comando foi recusado; o motivo vem pronto para mostrar. */
+    void avisarAcaoNaoRealizada(String motivo);
 }

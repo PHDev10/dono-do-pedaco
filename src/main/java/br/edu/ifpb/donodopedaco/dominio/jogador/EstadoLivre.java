@@ -15,6 +15,16 @@ class EstadoLivre implements EstadoDoJogador {
     }
 
     @Override
+    public boolean podePagarFianca(Jogador jogador) {
+        return false;
+    }
+
+    @Override
+    public boolean podeUsarCartaDeSaida(Jogador jogador) {
+        return false;
+    }
+
+    @Override
     public void pagarFianca(Jogador jogador, SaidaDaPrisao saida) {
         throw new IllegalStateException(jogador.nome() + " nao esta preso");
     }
